@@ -69,3 +69,12 @@
   color: var(--aurel-muted);
   font-size: 13px;
 }
+
+/* 树形结构容器（邀请关系 / 市场关系页） */
+.ops-tree {
+  overflow: auto;
+  padding: 12px 8px 16px 4px;
+  border: 1px solid var(--aurel-line, #e4e7ed);
+  border-radius: 8px;
+  background: var(--aurel-surface, #fff);
+}

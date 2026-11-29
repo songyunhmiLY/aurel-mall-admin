@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import OrgTreeChart, { type OrgTreeNode } from '@/components/OrgTreeChart.vue'
 import { apiErrorMessage } from '@/api/http'
 import {
   fetchInvite,
@@ -28,6 +29,48 @@ const descendantsLoading = ref(false)
 const descendantsError = ref('')
 
 const upward = computed(() => [...ancestors.value].reverse())
+
+/** 以查询用户为根、用下级链（含 parentUserId）拼出来的邀请树。 */
+const inviteTree = computed<OrgTreeNode | null>(() => {
+  if (!chain.value) return null
+  const nodeOf = (person: {
+    userId: string
+    nickname: string
+    inviteCode: string | null
+    member: boolean
+  }): OrgTreeNode => ({
+    key: person.userId,
+    userId: person.userId,
+    nickname: person.nickname,
+    tags: person.member ? [{ text: '会员', type: 'success' }] : [],
+    lines: person.inviteCode ? [`邀请码 ${person.inviteCode}`] : [],
+    children: [],
+  })
+  const root = nodeOf(chain.value.user)
+  const byParent = new Map<string, InviteChainItem[]>()
+  for (const item of descendants.value) {
+    const key = item.parentUserId ?? ''
+    const list = byParent.get(key) ?? []
+    list.push(item)
+    byParent.set(key, list)
+  }
+  const attach = (node: OrgTreeNode): void => {
+    const list = byParent.get(node.userId) ?? []
+    for (const item of list) {
+      if (item.userId === node.userId) continue
+      const child = nodeOf(item)
+      child.children = []
+      node.children.push(child)
+      attach(child)
+    }
+  }
+  attach(root)
+  return root
+})
+
+function onSelectTree(node: OrgTreeNode): void {
+  openUser(node.userId)
+}
 
 watch(
   () => queryText(route.query.userId),
@@ -173,6 +216,15 @@ function memberText(member: boolean): string {
             <span v-else>无</span>
           </el-descriptions-item>
         </el-descriptions>
+
+        <h2>树形结构</h2>
+        <p class="ops-hint">
+          以查询用户为根，展开 {{ depth }} 层邀请树。点击任意节点可换成以他为根重新查询。
+        </p>
+        <div v-if="inviteTree" class="ops-tree">
+          <OrgTreeChart :node="inviteTree" @select="onSelectTree" />
+        </div>
+        <p v-else-if="!descendantsLoading" class="ops-hint">没有下级，树形结构为空。</p>
 
         <h2>直接邀请</h2>
         <el-table :data="chain.directInvitees" empty-text="没有直接邀请的人">

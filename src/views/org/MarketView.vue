@@ -3,8 +3,15 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
+import OrgTreeChart, { type OrgTreeNode } from '@/components/OrgTreeChart.vue'
 import { apiErrorMessage } from '@/api/http'
-import { fetchMarketTree, type MarketMember, type MarketTree } from '@/api/markets'
+import {
+  fetchMarketSubtree,
+  fetchMarketTree,
+  type MarketMember,
+  type MarketSubtreeItem,
+  type MarketTree,
+} from '@/api/markets'
 import {
   fetchMovePreview,
   fetchSeatPreview,
@@ -25,6 +32,11 @@ const userQuery = ref('')
 const loading = ref(false)
 const loadError = ref('')
 const tree = ref<MarketTree | null>(null)
+
+/** 树形结构展示层数。 */
+const treeDepth = ref(6)
+const subtree = ref<MarketSubtreeItem[] | null>(null)
+const subtreeError = ref('')
 
 /** 操作弹窗状态。 */
 type OpMode = 'move' | 'seat'
@@ -94,13 +106,77 @@ async function load(id: string): Promise<void> {
   loading.value = true
   loadError.value = ''
   tree.value = null
+  subtree.value = null
+  subtreeError.value = ''
   try {
     tree.value = await fetchMarketTree(id)
   } catch (error) {
     loadError.value = apiErrorMessage(error, '读取市场关系失败')
-  } finally {
     loading.value = false
+    return
   }
+  loading.value = false
+  await loadSubtree(id)
+}
+
+async function loadSubtree(id: string): Promise<void> {
+  const levels = treeDepth.value
+  if (!Number.isInteger(levels) || levels < 1 || levels > 20) {
+    subtreeError.value = '层数必须是 1 到 20 的整数'
+    return
+  }
+  subtreeError.value = ''
+  try {
+    const result = await fetchMarketSubtree(id, levels)
+    subtree.value = result.seated ? result.items : []
+  } catch (error) {
+    subtree.value = null
+    subtreeError.value = apiErrorMessage(error, '读取市场子树失败')
+  }
+}
+
+function reloadSubtree(): void {
+  const id = tree.value?.userId
+  if (id) void loadSubtree(id)
+}
+
+/** 以查询用户为根的市场树（点击节点换根重查）。 */
+const marketTree = computed<OrgTreeNode | null>(() => {
+  if (!subtree.value || subtree.value.length === 0) return null
+  const byParent = new Map<string, MarketSubtreeItem[]>()
+  for (const item of subtree.value) {
+    if (item.depth === 0) continue
+    const key = item.parentUserId ?? ''
+    const list = byParent.get(key) ?? []
+    list.push(item)
+    byParent.set(key, list)
+  }
+  const nodeOf = (item: MarketSubtreeItem): OrgTreeNode => ({
+    key: item.userId,
+    userId: item.userId,
+    nickname: item.nickname,
+    tags: item.member ? [{ text: '会员', type: 'success' }] : [],
+    lines: [`槽位 ${item.slot ?? '—'} · 下级 ${item.childCount}/3`],
+    children: [],
+  })
+  const rootItem = subtree.value.find((item) => item.depth === 0)
+  if (!rootItem) return null
+  const root = nodeOf(rootItem)
+  const attach = (node: OrgTreeNode): void => {
+    const list = (byParent.get(node.userId) ?? []).slice().sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0))
+    for (const item of list) {
+      if (item.userId === node.userId) continue
+      const child = nodeOf(item)
+      node.children.push(child)
+      attach(child)
+    }
+  }
+  attach(root)
+  return root
+})
+
+function onSelectTree(node: OrgTreeNode): void {
+  openUser(node.userId)
 }
 
 function depthText(depth: number | null): string {
@@ -288,6 +364,27 @@ async function submitOp(): Promise<void> {
             </el-button>
           </el-descriptions-item>
         </el-descriptions>
+
+        <h2>树形结构</h2>
+        <div class="ops-toolbar">
+          <span>层数</span>
+          <el-input-number v-model="treeDepth" :min="1" :max="20" :step="1" :precision="0" />
+          <el-button @click="reloadSubtree">刷新树形</el-button>
+        </div>
+        <el-alert
+          v-if="subtreeError"
+          type="error"
+          :title="subtreeError"
+          show-icon
+          :closable="false"
+        />
+        <p v-if="tree.seated && marketTree" class="ops-hint">
+          以查询用户为根，展开 {{ treeDepth }} 层市场树。点击任意节点可换成以他为根重新查询（即可对他执行移动等操作）。
+        </p>
+        <div v-if="tree.seated && marketTree" class="ops-tree">
+          <OrgTreeChart :node="marketTree" @select="onSelectTree" />
+        </div>
+        <p v-else-if="tree.seated && !subtreeError" class="ops-hint">没有下级市场，树形结构为空。</p>
 
         <h2>直接市场</h2>
         <p v-if="!tree.seated" class="ops-hint">尚未入座，没有直接市场。可用「手动入座」指定上级落座。</p>
