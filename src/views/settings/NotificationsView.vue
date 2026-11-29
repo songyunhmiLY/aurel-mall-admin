@@ -40,6 +40,7 @@ const loadError = ref('')
 const actionError = ref('')
 const loaded = ref<NotificationSettings | null>(null)
 const draft = reactive(emptyNotificationDraft())
+const activeTab = ref('base')
 
 const status = computed(() => (loaded.value ? notificationStatusCopy(loaded.value) : null))
 const smsStatus = computed(() => (loaded.value ? smsStatusCopy(loaded.value) : null))
@@ -132,187 +133,201 @@ function removeSlot(event: NotificationEventDraft, key: number): void {
       :disabled="loading || saving"
       @submit.prevent="save"
     >
-      <div class="settings-block">
-        <el-form-item label="推送方式">
-          <el-radio-group v-model="draft.deliveryMode">
-            <el-radio v-for="item in deliveryModeOptions" :key="item.value" :value="item.value">
-              {{ item.label }}
-            </el-radio>
-          </el-radio-group>
-        </el-form-item>
+      <el-tabs v-model="activeTab" class="form-tabs">
+      <el-tab-pane label="基础配置" name="base">
+        <div class="ops-card base-card">
+          <el-form-item label="推送方式">
+            <el-radio-group v-model="draft.deliveryMode">
+              <el-radio v-for="item in deliveryModeOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </el-radio>
+            </el-radio-group>
+            <p class="ops-hint">
+              对所有已开启的事件一起生效（「积分余额每日提醒」除外，它只走短信）。
+            </p>
+          </el-form-item>
 
-        <div class="section-head">
-          <h2>短信</h2>
-          <el-tag v-if="smsStatus" effect="plain" :type="smsStatus.alertType">
-            {{ smsStatus.tag }}
-          </el-tag>
-        </div>
-        <p class="ops-hint">{{ smsStatus?.title }}</p>
-        <el-form-item label="SecretId">
-          <el-input
-            v-model="draft.secretId"
-            :maxlength="notifySecretMax"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="腾讯云 SecretId"
-          />
-        </el-form-item>
-        <el-form-item label="密钥">
-          <p class="ops-hint">当前：{{ secretKeyDisplay(loaded.sms.secretKeyMasked) }}</p>
-          <el-input
-            v-model="draft.secretKey"
-            type="password"
-            show-password
-            :maxlength="notifySecretMax"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="已配置时留空表示不修改"
-          />
-        </el-form-item>
-        <el-form-item label="应用 ID">
-          <el-input
-            v-model="draft.sdkAppId"
-            :maxlength="notifySdkAppIdMax"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="短信应用 ID"
-          />
-        </el-form-item>
-        <el-form-item label="签名">
-          <el-input
-            v-model="draft.signName"
-            :maxlength="notifySignNameMax"
-            autocomplete="off"
-            placeholder="短信签名"
-          />
-        </el-form-item>
-        <el-form-item label="地域">
-          <el-input
-            v-model="draft.region"
-            :maxlength="notifyRegionMax"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="ap-guangzhou"
-          />
-          <p class="ops-hint">留空表示清空。未保存地域时，发送使用 ap-guangzhou。</p>
-        </el-form-item>
-      </div>
-
-      <article v-for="event in draft.events" :key="event.event" class="ops-card">
-        <header class="event-head">
-          <div>
-            <h2>{{ eventLabel(event.event) }}</h2>
-            <p class="ops-meta">{{ event.event }}</p>
+          <div class="section-head">
+            <h2>短信</h2>
+            <el-tag v-if="smsStatus" effect="plain" :type="smsStatus.alertType">
+              {{ smsStatus.tag }}
+            </el-tag>
           </div>
-          <el-switch v-model="event.enabled" active-text="开启" inactive-text="关闭" />
-        </header>
-        <el-alert
-          v-if="event.event === 'points_daily_reminder'"
-          type="info"
-          title="每天到点扫描积分余额达到门槛且有有效手机号的用户，发一条短信；每天最多发一次。只走短信，不受上方推送方式影响。不写正文，在腾讯云申请并审核短信模板后，填写下方模板 ID 和空位映射。"
-          show-icon
-          :closable="false"
-        />
-        <template v-if="event.event === 'points_daily_reminder'">
-          <el-form-item label="提醒时间（上海时间）">
-            <el-input
-              v-model="draft.dailyTime"
-              :maxlength="5"
-              placeholder="09:00"
-              spellcheck="false"
-            />
-          </el-form-item>
-          <el-form-item label="积分余额门槛">
-            <el-input-number
-              v-model="draft.dailyThreshold"
-              :min="0"
-              :max="1000000"
-              :precision="2"
-              step="any"
-              controls-position="right"
-            />
-            <p class="ops-hint">单位：积分。余额大于或等于该值即提醒，默认 1000。</p>
-          </el-form-item>
+          <p class="ops-hint">{{ smsStatus?.title }}</p>
+          <div class="cred-grid">
+            <el-form-item label="SecretId">
+              <el-input
+                v-model="draft.secretId"
+                :maxlength="notifySecretMax"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="腾讯云 SecretId"
+              />
+            </el-form-item>
+            <el-form-item label="密钥">
+              <p class="ops-hint">当前：{{ secretKeyDisplay(loaded.sms.secretKeyMasked) }}</p>
+              <el-input
+                v-model="draft.secretKey"
+                type="password"
+                show-password
+                :maxlength="notifySecretMax"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="已配置时留空表示不修改"
+              />
+            </el-form-item>
+            <el-form-item label="应用 ID">
+              <el-input
+                v-model="draft.sdkAppId"
+                :maxlength="notifySdkAppIdMax"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="短信应用 ID"
+              />
+            </el-form-item>
+            <el-form-item label="签名">
+              <el-input
+                v-model="draft.signName"
+                :maxlength="notifySignNameMax"
+                autocomplete="off"
+                placeholder="短信签名"
+              />
+            </el-form-item>
+            <el-form-item label="地域">
+              <el-input
+                v-model="draft.region"
+                :maxlength="notifyRegionMax"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="ap-guangzhou"
+              />
+              <p class="ops-hint">留空表示清空。未保存地域时，发送使用 ap-guangzhou。</p>
+            </el-form-item>
+          </div>
+        </div>
+      </el-tab-pane>
+
+      <el-tab-pane v-for="event in draft.events" :key="event.event" :name="event.event">
+        <template #label>
+          <span class="tab-label">
+            {{ eventLabel(event.event) }}
+            <span class="dot" :class="event.enabled ? 'on' : 'off'" />
+          </span>
         </template>
-        <el-form-item v-if="event.event !== 'points_daily_reminder'" label="微信模板 ID">
-          <el-input
-            v-model="event.wechatTemplateId"
-            :maxlength="notifyWechatTemplateMax"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="留空表示清空"
+        <article class="ops-card event-card">
+          <header class="event-head">
+            <p class="ops-meta">{{ event.event }}</p>
+            <el-switch v-model="event.enabled" active-text="开启" inactive-text="关闭" />
+          </header>
+          <el-alert
+            v-if="event.event === 'points_daily_reminder'"
+            type="info"
+            title="每天到点扫描积分余额达到门槛且有有效手机号的用户，发一条短信；每天最多发一次。只走短信，不受「基础配置」里推送方式影响。不写正文，在腾讯云申请并审核短信模板后，填写下方模板 ID 和空位映射。"
+            show-icon
+            :closable="false"
           />
-        </el-form-item>
-        <el-form-item label="短信模板 ID">
-          <el-input
-            v-model="event.smsTemplateId"
-            :maxlength="notifySmsTemplateMax"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="数字模板 ID，留空表示清空"
-          />
-        </el-form-item>
-        <el-form-item v-if="event.event !== 'points_daily_reminder'" label="跳转页面">
-          <el-input
-            v-model="event.pagePath"
-            :maxlength="notifyPageMax"
-            autocomplete="off"
-            spellcheck="false"
-            :placeholder="loaded.defaultPagePath"
-          />
-          <p class="ops-hint">留空时打开「我的」。填写小程序页面，不能填 http 或 https。</p>
-        </el-form-item>
-
-        <div v-if="event.event !== 'points_daily_reminder'" class="slot-group">
-          <p class="ops-meta">微信模板空位。关键词与模板一致，例如 amount1。</p>
-          <div v-for="slot in slotsFor(event, 'wechat')" :key="slot.key" class="slot-row">
+          <template v-if="event.event === 'points_daily_reminder'">
+            <el-form-item label="提醒时间（上海时间）">
+              <el-input
+                v-model="draft.dailyTime"
+                :maxlength="5"
+                placeholder="09:00"
+                spellcheck="false"
+              />
+            </el-form-item>
+            <el-form-item label="积分余额门槛">
+              <el-input-number
+                v-model="draft.dailyThreshold"
+                :min="0"
+                :max="1000000"
+                :precision="2"
+                step="any"
+                controls-position="right"
+              />
+              <p class="ops-hint">单位：积分。余额大于或等于该值即提醒，默认 1000。</p>
+            </el-form-item>
+          </template>
+          <el-form-item v-if="event.event !== 'points_daily_reminder'" label="微信模板 ID">
             <el-input
-              v-model="slot.slot"
-              class="slot-name"
-              :maxlength="notifySlotNameMax"
+              v-model="event.wechatTemplateId"
+              :maxlength="notifyWechatTemplateMax"
+              autocomplete="off"
               spellcheck="false"
-              placeholder="amount1"
+              placeholder="留空表示清空"
             />
-            <el-select v-model="slot.field" class="slot-field">
-              <el-option
-                v-for="field in event.fields"
-                :key="field"
-                :label="fieldLabel(field)"
-                :value="field"
-              />
-            </el-select>
-            <el-button link type="primary" @click="removeSlot(event, slot.key)">删除</el-button>
-          </div>
-          <el-button
-            :disabled="event.slots.length >= notifySlotLimit || event.fields.length === 0"
-            @click="addSlot(event, 'wechat')"
-          >
-            添加空位
-          </el-button>
-        </div>
+          </el-form-item>
+          <el-form-item label="短信模板 ID">
+            <el-input
+              v-model="event.smsTemplateId"
+              :maxlength="notifySmsTemplateMax"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="数字模板 ID，留空表示清空"
+            />
+          </el-form-item>
+          <el-form-item v-if="event.event !== 'points_daily_reminder'" label="跳转页面">
+            <el-input
+              v-model="event.pagePath"
+              :maxlength="notifyPageMax"
+              autocomplete="off"
+              spellcheck="false"
+              :placeholder="loaded.defaultPagePath"
+            />
+            <p class="ops-hint">留空时打开「我的」。填写小程序页面，不能填 http 或 https。</p>
+          </el-form-item>
 
-        <div class="slot-group">
-          <p class="ops-meta">短信模板空位。按顺序对应 1、2、3，不能跳号。</p>
-          <div v-for="(slot, index) in slotsFor(event, 'sms')" :key="slot.key" class="slot-row">
-            <span class="slot-index">{{ index + 1 }}</span>
-            <el-select v-model="slot.field" class="slot-field">
-              <el-option
-                v-for="field in event.fields"
-                :key="field"
-                :label="fieldLabel(field)"
-                :value="field"
+          <div v-if="event.event !== 'points_daily_reminder'" class="slot-group">
+            <p class="ops-meta">微信模板空位。关键词与模板一致，例如 amount1。</p>
+            <div v-for="slot in slotsFor(event, 'wechat')" :key="slot.key" class="slot-row">
+              <el-input
+                v-model="slot.slot"
+                class="slot-name"
+                :maxlength="notifySlotNameMax"
+                spellcheck="false"
+                placeholder="amount1"
               />
-            </el-select>
-            <el-button link type="primary" @click="removeSlot(event, slot.key)">删除</el-button>
+              <el-select v-model="slot.field" class="slot-field">
+                <el-option
+                  v-for="field in event.fields"
+                  :key="field"
+                  :label="fieldLabel(field)"
+                  :value="field"
+                />
+              </el-select>
+              <el-button link type="primary" @click="removeSlot(event, slot.key)">删除</el-button>
+            </div>
+            <el-button
+              :disabled="event.slots.length >= notifySlotLimit || event.fields.length === 0"
+              @click="addSlot(event, 'wechat')"
+            >
+              添加空位
+            </el-button>
           </div>
-          <el-button
-            :disabled="event.slots.length >= notifySlotLimit || event.fields.length === 0"
-            @click="addSlot(event, 'sms')"
-          >
-            添加空位
-          </el-button>
-        </div>
-      </article>
+
+          <div class="slot-group">
+            <p class="ops-meta">短信模板空位。按顺序对应 1、2、3，不能跳号。</p>
+            <div v-for="(slot, index) in slotsFor(event, 'sms')" :key="slot.key" class="slot-row">
+              <span class="slot-index">{{ index + 1 }}</span>
+              <el-select v-model="slot.field" class="slot-field">
+                <el-option
+                  v-for="field in event.fields"
+                  :key="field"
+                  :label="fieldLabel(field)"
+                  :value="field"
+                />
+              </el-select>
+              <el-button link type="primary" @click="removeSlot(event, slot.key)">删除</el-button>
+            </div>
+            <el-button
+              :disabled="event.slots.length >= notifySlotLimit || event.fields.length === 0"
+              @click="addSlot(event, 'sms')"
+            >
+              添加空位
+            </el-button>
+          </div>
+        </article>
+      </el-tab-pane>
+    </el-tabs>
 
       <el-alert v-if="actionError" type="error" :title="actionError" show-icon :closable="false" />
       <div class="actions">
@@ -342,11 +357,46 @@ function removeSlot(event: NotificationEventDraft, key: number): void {
 .form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
-.settings-block {
+.form-tabs :deep(.el-tabs__header) {
+  margin-bottom: 12px;
+}
+
+.base-card {
   max-width: 640px;
+}
+
+.event-card {
+  max-width: 720px;
+}
+
+.cred-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+}
+
+.tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot.on {
+  background: var(--el-color-success);
+}
+
+.dot.off {
+  background: var(--el-color-info-light-5, #c0c4cc);
 }
 
 .slot-group {
