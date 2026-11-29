@@ -164,8 +164,13 @@ function removeSlot(event: NotificationEventDraft, key: number): void {
                 placeholder="腾讯云 SecretId"
               />
             </el-form-item>
-            <el-form-item label="密钥">
-              <p class="ops-hint">当前：{{ secretKeyDisplay(loaded.sms.secretKeyMasked) }}</p>
+            <el-form-item>
+              <template #label>
+                <span class="label-with-hint">
+                  密钥
+                  <span class="label-hint">当前：{{ secretKeyDisplay(loaded.sms.secretKeyMasked) }}</span>
+                </span>
+              </template>
               <el-input
                 v-model="draft.secretKey"
                 type="password"
@@ -201,7 +206,7 @@ function removeSlot(event: NotificationEventDraft, key: number): void {
                 spellcheck="false"
                 placeholder="ap-guangzhou"
               />
-              <p class="ops-hint">留空表示清空。未保存地域时，发送使用 ap-guangzhou。</p>
+              <p class="ops-hint">留空表示清空。未保存时，默认使用 ap-guangzhou。</p>
             </el-form-item>
           </div>
         </div>
@@ -376,6 +381,18 @@ function removeSlot(event: NotificationEventDraft, key: number): void {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 24px;
+}
+
+.label-with-hint {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.label-hint {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--aurel-muted, #909399);
 }
 
 .tab-label {
