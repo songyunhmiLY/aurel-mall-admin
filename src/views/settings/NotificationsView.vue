@@ -198,35 +198,6 @@ function removeSlot(event: NotificationEventDraft, key: number): void {
         </el-form-item>
       </div>
 
-      <div class="settings-block">
-        <div class="section-head">
-          <h2>积分余额每日提醒</h2>
-        </div>
-        <p class="ops-hint">
-          每天到点扫描积分余额达到门槛且有有效手机号的用户，发一条短信。只走短信，不受上方推送方式影响；
-          开关与短信模板在下方「积分余额每日提醒」事件卡片中配置。每天最多发一次。
-        </p>
-        <el-form-item label="提醒时间（上海时间）">
-          <el-input
-            v-model="draft.dailyTime"
-            :maxlength="5"
-            placeholder="09:00"
-            spellcheck="false"
-          />
-        </el-form-item>
-        <el-form-item label="积分余额门槛">
-          <el-input-number
-            v-model="draft.dailyThreshold"
-            :min="0"
-            :max="1000000"
-            :precision="2"
-            step="any"
-            controls-position="right"
-          />
-          <p class="ops-hint">单位：积分。余额大于或等于该值即提醒，默认 1000。</p>
-        </el-form-item>
-      </div>
-
       <article v-for="event in draft.events" :key="event.event" class="ops-card">
         <header class="event-head">
           <div>
@@ -238,10 +209,31 @@ function removeSlot(event: NotificationEventDraft, key: number): void {
         <el-alert
           v-if="event.event === 'points_daily_reminder'"
           type="info"
-          title="这个事件只发短信：不写正文，在腾讯云申请并审核短信模板后，填写下方模板 ID 和空位映射。"
+          title="每天到点扫描积分余额达到门槛且有有效手机号的用户，发一条短信；每天最多发一次。只走短信，不受上方推送方式影响。不写正文，在腾讯云申请并审核短信模板后，填写下方模板 ID 和空位映射。"
           show-icon
           :closable="false"
         />
+        <template v-if="event.event === 'points_daily_reminder'">
+          <el-form-item label="提醒时间（上海时间）">
+            <el-input
+              v-model="draft.dailyTime"
+              :maxlength="5"
+              placeholder="09:00"
+              spellcheck="false"
+            />
+          </el-form-item>
+          <el-form-item label="积分余额门槛">
+            <el-input-number
+              v-model="draft.dailyThreshold"
+              :min="0"
+              :max="1000000"
+              :precision="2"
+              step="any"
+              controls-position="right"
+            />
+            <p class="ops-hint">单位：积分。余额大于或等于该值即提醒，默认 1000。</p>
+          </el-form-item>
+        </template>
         <el-form-item v-if="event.event !== 'points_daily_reminder'" label="微信模板 ID">
           <el-input
             v-model="event.wechatTemplateId"
