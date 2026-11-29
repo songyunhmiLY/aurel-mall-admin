@@ -12,6 +12,7 @@ import {
   type MemberSummary,
 } from '@/api/members'
 import { routeQueryText } from '@/router/query'
+import CreateUserDialog from './CreateUserDialog.vue'
 import MemberDetailDrawer from './MemberDetailDrawer.vue'
 
 const pageSize = 20
@@ -20,6 +21,7 @@ const loadError = ref('')
 const members = ref<MemberSummary[]>([])
 const total = ref(0)
 const page = ref(1)
+const createOpen = ref(false)
 const filters = reactive({
   id: '',
   nickname: '',
@@ -131,6 +133,7 @@ function statusTag(status: string): 'success' | 'danger' | 'info' {
       <el-checkbox v-model="filters.pointsOnly" @change="search">仅看积分 ≥ 1000</el-checkbox>
       <el-button type="primary" @click="search">查询</el-button>
       <el-button @click="resetFilters">重置</el-button>
+      <el-button type="success" plain @click="createOpen = true">创建用户</el-button>
     </div>
 
     <el-table :data="members" empty-text="没有会员">
@@ -217,6 +220,7 @@ function statusTag(status: string): 'success' | 'danger' | 'info' {
     />
 
     <MemberDetailDrawer v-model="detailOpen" :member-id="detailId" @changed="load" />
+    <CreateUserDialog v-model="createOpen" @created="load" />
   </section>
 </template>
 
