@@ -217,10 +217,10 @@ function removeSlot(event: NotificationEventDraft, key: number): void {
         <el-form-item label="积分余额门槛">
           <el-input-number
             v-model="draft.dailyThreshold"
-            :min="0.01"
+            :min="0"
             :max="1000000"
             :precision="2"
-            :step="100"
+            step="any"
             controls-position="right"
           />
           <p class="ops-hint">单位：积分。余额大于或等于该值即提醒，默认 1000。</p>
