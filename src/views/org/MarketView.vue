@@ -27,7 +27,7 @@ const loadError = ref('')
 const tree = ref<MarketTree | null>(null)
 
 /** 操作弹窗状态。 */
-type OpMode = 'move' | 'remove' | 'seat'
+type OpMode = 'move' | 'seat'
 const opDialogVisible = ref(false)
 const opMode = ref<OpMode>('move')
 const opTargetQuery = ref('')
@@ -122,7 +122,6 @@ function openOp(mode: OpMode): void {
 
 const opTitle = computed(() => {
   if (opMode.value === 'move') return '移动市场'
-  if (opMode.value === 'remove') return '摘除市场'
   return '手动入座'
 })
 
@@ -131,10 +130,7 @@ const opIntro = computed(() => {
     ? `${tree.value.userId}${tree.value.parent ? '' : '（根）'}`
     : ''
   if (opMode.value === 'move') {
-    return `把 ${who} 及其整棵子树移动到新的上级市场名下。移动后子树内部结构不变，历史奖励不受影响。`
-  }
-  if (opMode.value === 'remove') {
-    return `把 ${who} 及其整棵子树从当前位置摘除，放到新的上级市场名下，用于腾出空位。不删除任何数据，之后可以再移回。`
+    return `把 ${who} 及其整棵子树移动到新的上级市场名下。移动后子树内部结构不变，历史奖励不受影响。目标节点满 3 个下级时，可先用本功能把挡位置的子树移走腾出空位。`
   }
   return `把尚未入座的会员 ${who} 手动入座到指定的上级市场名下（免报单入座，会员标记与邀请码会同时写入）。`
 })
@@ -222,10 +218,8 @@ async function submitOp(): Promise<void> {
       const result = await seatTree(who, target.userId)
       ElMessage.success(`已入座，占用槽位 ${result.slot}`)
     } else {
-      const result = await moveTree(who, target.userId, opMode.value)
-      ElMessage.success(
-        `${opMode.value === 'remove' ? '已摘除' : '已移动'}，共 ${result.movedCount} 人，占用槽位 ${result.slot}`,
-      )
+      const result = await moveTree(who, target.userId, 'move')
+      ElMessage.success(`已移动，共 ${result.movedCount} 人，占用槽位 ${result.slot}`)
     }
     opDialogVisible.value = false
     await load(who)
@@ -244,7 +238,7 @@ async function submitOp(): Promise<void> {
     </header>
     <p class="ops-hint">
       查看会员在市场树上的席位、市场上级，以及最多 3 个直接市场和每个市场里的会员。点上级或会员可以继续查看。
-      已入座的会员可以移动/摘除整棵子树（移动后每个人仍能在树上找到邀请者）；未入座的会员可以手动入座到其邀请者市场范围内的节点。
+      已入座的会员可以移动整棵子树（移动后每个人仍能在树上找到邀请者；目标满 3 个下级时，可先把挡位置的子树移走腾出空位）；未入座的会员可以手动入座到其邀请者市场范围内的节点。
     </p>
     <el-alert v-if="loadError" type="error" :title="loadError" show-icon :closable="false" />
 
@@ -286,15 +280,6 @@ async function submitOp(): Promise<void> {
                 @click="openOp('move')"
               >
                 移动市场
-              </el-button>
-              <el-button
-                v-if="tree.parent"
-                type="warning"
-                plain
-                size="small"
-                @click="openOp('remove')"
-              >
-                摘除市场
               </el-button>
               <span v-if="!tree.parent" class="ops-meta">根市场不能移动</span>
             </template>
