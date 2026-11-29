@@ -174,6 +174,12 @@ const adminChildren: RouteRecordRaw[] = [
         meta: { title: '消息推送', section: '设置' },
       },
       {
+        path: 'settings/mall',
+        name: 'settings-mall',
+        component: () => import('@/views/settings/MallSettingsView.vue'),
+        meta: { title: '商城', section: '设置' },
+      },
+      {
         path: 'settings/withdrawal-display-names',
         name: 'settings-withdrawal-display-names',
         component: () => import('@/views/settings/WithdrawalDisplayNamesView.vue'),

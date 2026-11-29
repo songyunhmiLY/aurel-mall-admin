@@ -268,6 +268,13 @@ export const adminSections: AdminMenuSection[] = [
         icon: Bell,
       },
       {
+        key: 'settings-mall',
+        title: '商城',
+        path: paths.settingsMall,
+        permission: 'settings.mall',
+        icon: Goods,
+      },
+      {
         key: 'settings-withdrawal-names',
         title: '提现分类',
         path: paths.settingsWithdrawalNames,
