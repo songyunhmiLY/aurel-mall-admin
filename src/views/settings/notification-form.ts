@@ -6,6 +6,7 @@ import {
   notifySlotLimit,
   notifySmsTemplateMax,
   notifyWechatTemplateMax,
+  type DailyReminderSettings,
   type DeliveryMode,
   type NotificationEventSettings,
   type NotificationEventUpdate,
@@ -40,6 +41,10 @@ export interface NotificationDraft {
   sdkAppId: string
   signName: string
   region: string
+  /** 每日积分提醒：上海时间 HH:mm。 */
+  dailyTime: string
+  /** 积分余额门槛，单位是积分（1 积分 = 100 分）。 */
+  dailyThreshold: number
   events: NotificationEventDraft[]
 }
 
@@ -68,6 +73,7 @@ const eventLabels: Record<string, string> = {
   wallet_credit_withdrawable: '提现账户入账',
   wallet_credit_points: '积分账户入账',
   wallet_credit_consumption: '消费账户入账',
+  points_daily_reminder: '积分余额每日提醒（仅短信）',
 }
 
 const fieldLabels: Record<string, string> = {
@@ -164,6 +170,8 @@ export function emptyNotificationDraft(): NotificationDraft {
     sdkAppId: '',
     signName: '',
     region: '',
+    dailyTime: '',
+    dailyThreshold: 1000,
     events: [],
   }
 }
@@ -178,6 +186,8 @@ export function applyNotificationDraft(
   draft.sdkAppId = settings.sms.sdkAppId ?? ''
   draft.signName = settings.sms.signName ?? ''
   draft.region = settings.sms.region ?? ''
+  draft.dailyTime = settings.daily.time
+  draft.dailyThreshold = settings.daily.thresholdFen / 100
   draft.events = settings.events.map((event) => toEventDraft(event))
 }
 
@@ -220,8 +230,25 @@ export function prepareNotificationSave(
   }
   if (events.length > 0) body.events = events
 
-  if (!body.deliveryMode && !body.sms && !body.events) {
-    return reject('至少提供推送方式、短信配置或事件配置中的一项')
+  const daily: Partial<DailyReminderSettings> = {}
+  const time = draft.dailyTime.trim()
+  if (time && time !== loaded.daily.time) {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return reject('每日提醒时间不正确')
+    daily.time = time
+  }
+  if (draft.dailyThreshold !== loaded.daily.thresholdFen / 100) {
+    const value = draft.dailyThreshold
+    if (!Number.isFinite(value) || value <= 0 || value > 1_000_000) {
+      return reject('积分提醒门槛不正确')
+    }
+    const fen = Math.round(value * 100)
+    if (!Number.isSafeInteger(fen) || fen <= 0) return reject('积分提醒门槛不正确')
+    daily.thresholdFen = fen
+  }
+  if (Object.keys(daily).length > 0) body.daily = daily
+
+  if (!body.deliveryMode && !body.sms && !body.events && !body.daily) {
+    return reject('至少提供推送方式、短信配置、事件配置或每日提醒配置中的一项')
   }
   return { ok: true, body }
 }

@@ -198,6 +198,35 @@ function removeSlot(event: NotificationEventDraft, key: number): void {
         </el-form-item>
       </div>
 
+      <div class="settings-block">
+        <div class="section-head">
+          <h2>积分余额每日提醒</h2>
+        </div>
+        <p class="ops-hint">
+          每天到点扫描积分余额达到门槛且有有效手机号的用户，发一条短信。只走短信，不受上方推送方式影响；
+          开关与短信模板在下方「积分余额每日提醒」事件卡片中配置。每天最多发一次。
+        </p>
+        <el-form-item label="提醒时间（上海时间）">
+          <el-input
+            v-model="draft.dailyTime"
+            :maxlength="5"
+            placeholder="09:00"
+            spellcheck="false"
+          />
+        </el-form-item>
+        <el-form-item label="积分余额门槛">
+          <el-input-number
+            v-model="draft.dailyThreshold"
+            :min="0.01"
+            :max="1000000"
+            :precision="2"
+            :step="100"
+            controls-position="right"
+          />
+          <p class="ops-hint">单位：积分。余额大于或等于该值即提醒，默认 1000。</p>
+        </el-form-item>
+      </div>
+
       <article v-for="event in draft.events" :key="event.event" class="ops-card">
         <header class="event-head">
           <div>
@@ -206,7 +235,14 @@ function removeSlot(event: NotificationEventDraft, key: number): void {
           </div>
           <el-switch v-model="event.enabled" active-text="开启" inactive-text="关闭" />
         </header>
-        <el-form-item label="微信模板 ID">
+        <el-alert
+          v-if="event.event === 'points_daily_reminder'"
+          type="info"
+          title="这个事件只发短信：不写正文，在腾讯云申请并审核短信模板后，填写下方模板 ID 和空位映射。"
+          show-icon
+          :closable="false"
+        />
+        <el-form-item v-if="event.event !== 'points_daily_reminder'" label="微信模板 ID">
           <el-input
             v-model="event.wechatTemplateId"
             :maxlength="notifyWechatTemplateMax"
@@ -224,7 +260,7 @@ function removeSlot(event: NotificationEventDraft, key: number): void {
             placeholder="数字模板 ID，留空表示清空"
           />
         </el-form-item>
-        <el-form-item label="跳转页面">
+        <el-form-item v-if="event.event !== 'points_daily_reminder'" label="跳转页面">
           <el-input
             v-model="event.pagePath"
             :maxlength="notifyPageMax"
@@ -235,7 +271,7 @@ function removeSlot(event: NotificationEventDraft, key: number): void {
           <p class="ops-hint">留空时打开「我的」。填写小程序页面，不能填 http 或 https。</p>
         </el-form-item>
 
-        <div class="slot-group">
+        <div v-if="event.event !== 'points_daily_reminder'" class="slot-group">
           <p class="ops-meta">微信模板空位。关键词与模板一致，例如 amount1。</p>
           <div v-for="slot in slotsFor(event, 'wechat')" :key="slot.key" class="slot-row">
             <el-input

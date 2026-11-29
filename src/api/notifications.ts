@@ -44,12 +44,21 @@ export interface NotificationSmsSettings {
   region: string | null
 }
 
+export interface DailyReminderSettings {
+  /** 上海时间 HH:mm。 */
+  time: string
+  /** 积分余额下限（分），含端点。 */
+  thresholdFen: number
+}
+
 export interface NotificationSettings {
   deliveryMode: DeliveryMode | null
   /** 只读。跳转页面留空时，发送使用的小程序页面。 */
   defaultPagePath: string
   sms: NotificationSmsSettings
   events: NotificationEventSettings[]
+  /** 积分余额每日提醒。只发短信，事件开关在 events 里。 */
+  daily: DailyReminderSettings
   updatedAt: string | null
 }
 
@@ -75,6 +84,7 @@ export interface NotificationSettingsUpdate {
   deliveryMode?: DeliveryMode
   sms?: NotificationSmsUpdate
   events?: NotificationEventUpdate[]
+  daily?: Partial<DailyReminderSettings>
 }
 
 const path = '/admin/settings/notifications'
@@ -103,6 +113,7 @@ export function normalizeNotificationSettings(data: unknown): NotificationSettin
     defaultPagePath: readPagePath(record.defaultPagePath),
     sms: readSms(record.sms),
     events: readEvents(record.events),
+    daily: readDaily(record.daily),
     updatedAt: readUpdatedAt(record.updatedAt),
   }
 }
@@ -148,6 +159,18 @@ function readSms(value: unknown): NotificationSmsSettings {
     signName,
     region: readNullableText(record.region),
   }
+}
+
+function readDaily(value: unknown): DailyReminderSettings {
+  const record = asRecord(value)
+  if (!record) throw new ApiError('消息推送配置响应无效', 500)
+  if (typeof record.time !== 'string' || !/^\d{2}:\d{2}$/.test(record.time)) {
+    throw new ApiError('消息推送配置响应无效', 500)
+  }
+  if (typeof record.thresholdFen !== 'number' || !Number.isSafeInteger(record.thresholdFen)) {
+    throw new ApiError('消息推送配置响应无效', 500)
+  }
+  return { time: record.time, thresholdFen: record.thresholdFen }
 }
 
 function readEvents(value: unknown): NotificationEventSettings[] {
