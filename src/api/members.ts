@@ -56,6 +56,8 @@ export interface MemberQuery {
   id?: string
   nickname?: string
   phone?: string
+  /** 积分余额下限（分）。用于筛选积分达到门槛的会员。 */
+  minPointsFen?: number
   page: number
   pageSize: number
 }
@@ -70,6 +72,7 @@ export async function fetchMembers(query: MemberQuery): Promise<MemberPage> {
   if (query.id) params.id = query.id
   if (query.nickname) params.nickname = query.nickname
   if (query.phone) params.phone = query.phone
+  if (query.minPointsFen != null) params.minPointsFen = String(query.minPointsFen)
   const { data } = await http.get<unknown>(usersPath, { params })
   const page = readPage(data, '会员')
   return { ...page, items: page.items.map((item) => readMember(item)) }
@@ -129,9 +132,9 @@ function readIdentities(record: Record<string, unknown> | null): string[] {
   return list.length > 0 ? list : ['normal']
 }
 
-/** 分转元显示。 */
+/** 分转元显示。会员页金额不带货币符号。 */
 export function formatFen(fen: number): string {
-  return `¥${(fen / 100).toFixed(2)}`
+  return (fen / 100).toFixed(2)
 }
 
 function readCount(record: Record<string, unknown> | null, key: string): number {

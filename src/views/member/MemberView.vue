@@ -24,7 +24,10 @@ const filters = reactive({
   id: '',
   nickname: '',
   phone: '',
+  pointsOnly: false,
 })
+/** 积分 ≥ 1000 时对应的分值（1000 积分 = 100000 分）。 */
+const POINTS_FILTER_FEN = 100000
 const detailOpen = ref(false)
 const detailId = ref<string | null>(null)
 const route = useRoute()
@@ -43,6 +46,7 @@ async function load(): Promise<void> {
       id: filters.id.trim() || undefined,
       nickname: filters.nickname.trim() || undefined,
       phone: filters.phone.trim() || undefined,
+      minPointsFen: filters.pointsOnly ? POINTS_FILTER_FEN : undefined,
       page: page.value,
       pageSize,
     })
@@ -65,6 +69,7 @@ function resetFilters(): void {
   filters.id = ''
   filters.nickname = ''
   filters.phone = ''
+  filters.pointsOnly = false
   page.value = 1
   void load()
 }
@@ -97,6 +102,7 @@ function statusTag(status: string): 'success' | 'danger' | 'info' {
       积分/余额抵扣不计入。创业/商城列显示「实付（微信）/ 下单总金额（应付，含运费）」，两者差额为积分或余额抵扣。
       账户列显示可提现 / 积分 / 消费金账户余额（含冻结）。身份：普通=只注册未入座，会员=已入座，
       联创/工作室/运营团队按在籍记录叠加。累计提现为已打款结算单合计。邀请人数为直接邀请的下级总数。
+      勾选「仅看积分 ≥ 1000」只列出积分余额达到 1000 的会员。
     </p>
     <el-alert v-if="loadError" type="error" :title="loadError" show-icon :closable="false" />
 
@@ -122,6 +128,7 @@ function statusTag(status: string): 'success' | 'danger' | 'info' {
         class="filter"
         @keyup.enter="search"
       />
+      <el-checkbox v-model="filters.pointsOnly" @change="search">仅看积分 ≥ 1000</el-checkbox>
       <el-button type="primary" @click="search">查询</el-button>
       <el-button @click="resetFilters">重置</el-button>
     </div>
