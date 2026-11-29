@@ -1,18 +1,42 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 
 import { apiErrorMessage } from '@/api/http'
 import { fetchMarketTree, type MarketMember, type MarketTree } from '@/api/markets'
+import {
+  fetchMovePreview,
+  fetchSeatPreview,
+  lookupTreeUser,
+  moveTree,
+  seatTree,
+  type TreeLookup,
+  type TreeMovePreview,
+  type TreeSeatPreview,
+} from '@/api/tree-ops'
 import { formatShanghaiTime } from '@/utils/datetime'
 
 const route = useRoute()
 const router = useRouter()
 
 const userId = ref('')
+const userQuery = ref('')
 const loading = ref(false)
 const loadError = ref('')
 const tree = ref<MarketTree | null>(null)
+
+/** 操作弹窗状态。 */
+type OpMode = 'move' | 'remove' | 'seat'
+const opDialogVisible = ref(false)
+const opMode = ref<OpMode>('move')
+const opTargetQuery = ref('')
+const opTarget = ref<TreeLookup | null>(null)
+const opTargetLoading = ref(false)
+const opPreview = ref<TreeMovePreview | TreeSeatPreview | null>(null)
+const opPreviewLoading = ref(false)
+const opPreviewError = ref('')
+const opSubmitting = ref(false)
 
 watch(
   () => queryText(route.query.userId),
@@ -29,10 +53,28 @@ function queryText(value: unknown): string {
   return ''
 }
 
-function search(): void {
-  const id = userId.value.trim()
-  if (!/^\d+$/.test(id)) {
-    loadError.value = '请输入用户 ID'
+async function resolveQuery(raw: string): Promise<string | null> {
+  const text = raw.trim()
+  if (/^\d+$/.test(text)) return text
+  try {
+    const found = await lookupTreeUser(text)
+    return found?.userId ?? null
+  } catch (error) {
+    loadError.value = apiErrorMessage(error, '查询会员失败')
+    return null
+  }
+}
+
+async function search(): Promise<void> {
+  const text = userQuery.value.trim()
+  if (text === '') {
+    loadError.value = '请输入用户 ID 或邀请码'
+    tree.value = null
+    return
+  }
+  const id = await resolveQuery(text)
+  if (!id) {
+    loadError.value = loadError.value || '没有找到这个会员'
     tree.value = null
     return
   }
@@ -64,6 +106,135 @@ async function load(id: string): Promise<void> {
 function depthText(depth: number | null): string {
   return depth == null ? '—' : String(depth)
 }
+
+// ------------------------------------------------------------------
+// 操作弹窗
+// ------------------------------------------------------------------
+
+function openOp(mode: OpMode): void {
+  opMode.value = mode
+  opTargetQuery.value = ''
+  opTarget.value = null
+  opPreview.value = null
+  opPreviewError.value = ''
+  opDialogVisible.value = true
+}
+
+const opTitle = computed(() => {
+  if (opMode.value === 'move') return '移动市场'
+  if (opMode.value === 'remove') return '摘除市场'
+  return '手动入座'
+})
+
+const opIntro = computed(() => {
+  const who = tree.value
+    ? `${tree.value.userId}${tree.value.parent ? '' : '（根）'}`
+    : ''
+  if (opMode.value === 'move') {
+    return `把 ${who} 及其整棵子树移动到新的上级市场名下。移动后子树内部结构不变，历史奖励不受影响。`
+  }
+  if (opMode.value === 'remove') {
+    return `把 ${who} 及其整棵子树从当前位置摘除，放到新的上级市场名下，用于腾出空位。不删除任何数据，之后可以再移回。`
+  }
+  return `把尚未入座的会员 ${who} 手动入座到指定的上级市场名下（免报单入座，会员标记与邀请码会同时写入）。`
+})
+
+const movePreviewView = computed(() =>
+  opPreview.value && opMode.value !== 'seat' ? (opPreview.value as TreeMovePreview) : null,
+)
+
+const seatPreviewView = computed(() =>
+  opPreview.value && opMode.value === 'seat' ? (opPreview.value as TreeSeatPreview) : null,
+)
+
+const canConfirm = computed(() => {
+  const preview = opPreview.value
+  return Boolean(opTarget.value && preview && preview.ok && !opSubmitting.value)
+})
+
+watch(opTargetQuery, () => {
+  opTarget.value = null
+  opPreview.value = null
+  opPreviewError.value = ''
+})
+
+async function searchTarget(): Promise<void> {
+  const text = opTargetQuery.value.trim()
+  if (text === '') return
+  opTargetLoading.value = true
+  try {
+    opTarget.value = await lookupTreeUser(text)
+    if (!opTarget.value) {
+      opPreviewError.value = '没有找到这个会员'
+    }
+  } catch (error) {
+    opPreviewError.value = apiErrorMessage(error, '查询目标失败')
+  } finally {
+    opTargetLoading.value = false
+  }
+}
+
+watch(opTarget, (target) => {
+  opPreview.value = null
+  opPreviewError.value = ''
+  if (target) void runPreview()
+})
+
+async function runPreview(): Promise<void> {
+  const who = tree.value?.userId
+  const target = opTarget.value
+  if (!who || !target) return
+  opPreviewLoading.value = true
+  opPreviewError.value = ''
+  try {
+    if (opMode.value === 'seat') {
+      opPreview.value = await fetchSeatPreview(who, target.userId)
+    } else {
+      opPreview.value = await fetchMovePreview(who, target.userId)
+    }
+  } catch (error) {
+    opPreviewError.value = apiErrorMessage(error, '预检失败')
+  } finally {
+    opPreviewLoading.value = false
+  }
+}
+
+function gateText(preview: TreeMovePreview | TreeSeatPreview): string {
+  const gate = preview.gate
+  if (!gate.open) return '当前没有待发放的职位分红期，时点检查通过。'
+  const period = `待发放分红期：业绩月 ${gate.performanceMonth ?? '—'}，发放日 ${gate.payoutDate ?? '—'}`
+  if (gate.blocked) return `${period}。${gate.reason ?? '该操作会影响本期分红，暂不能执行。'}`
+  return `${period}。受影响市场没有待结算业绩和职位持有者，不影响本期分红。`
+}
+
+function pathText(preview: TreeMovePreview): string {
+  if (preview.maxNewPathLength <= 0) return '—'
+  return `${preview.maxNewPathLength} / 2048`
+}
+
+async function submitOp(): Promise<void> {
+  const who = tree.value?.userId
+  const target = opTarget.value
+  if (!who || !target || !opPreview.value) return
+  opSubmitting.value = true
+  try {
+    if (opMode.value === 'seat') {
+      const result = await seatTree(who, target.userId)
+      ElMessage.success(`已入座，占用槽位 ${result.slot}`)
+    } else {
+      const result = await moveTree(who, target.userId, opMode.value)
+      ElMessage.success(
+        `${opMode.value === 'remove' ? '已摘除' : '已移动'}，共 ${result.movedCount} 人，占用槽位 ${result.slot}`,
+      )
+    }
+    opDialogVisible.value = false
+    await load(who)
+  } catch (error) {
+    ElMessage.error(apiErrorMessage(error, '操作失败'))
+  } finally {
+    opSubmitting.value = false
+  }
+}
 </script>
 
 <template>
@@ -72,15 +243,15 @@ function depthText(depth: number | null): string {
       <h1>市场关系</h1>
     </header>
     <p class="ops-hint">
-      查看会员在市场树上的席位、市场上级，以及从左到右最多 3
-      个直接市场和每个市场里的会员。点上级或会员可以继续查看。这里不能调整席位。
+      查看会员在市场树上的席位、市场上级，以及最多 3 个直接市场和每个市场里的会员。点上级或会员可以继续查看。
+      已入座的会员可以移动/摘除整棵子树（移动后每个人仍能在树上找到邀请者）；未入座的会员可以手动入座到其邀请者市场范围内的节点。
     </p>
     <el-alert v-if="loadError" type="error" :title="loadError" show-icon :closable="false" />
 
     <div class="ops-toolbar">
       <el-input
-        v-model="userId"
-        placeholder="用户 ID"
+        v-model="userQuery"
+        placeholder="用户 ID 或邀请码"
         clearable
         class="ops-filter"
         @keyup.enter="search"
@@ -105,10 +276,36 @@ function depthText(depth: number | null): string {
           <el-descriptions-item label="入座时间">
             {{ formatShanghaiTime(tree.placedAt) }}
           </el-descriptions-item>
+          <el-descriptions-item label="操作">
+            <template v-if="tree.seated">
+              <el-button
+                v-if="tree.parent"
+                type="primary"
+                plain
+                size="small"
+                @click="openOp('move')"
+              >
+                移动市场
+              </el-button>
+              <el-button
+                v-if="tree.parent"
+                type="warning"
+                plain
+                size="small"
+                @click="openOp('remove')"
+              >
+                摘除市场
+              </el-button>
+              <span v-if="!tree.parent" class="ops-meta">根市场不能移动</span>
+            </template>
+            <el-button v-else type="primary" plain size="small" @click="openOp('seat')">
+              手动入座
+            </el-button>
+          </el-descriptions-item>
         </el-descriptions>
 
         <h2>直接市场</h2>
-        <p v-if="!tree.seated" class="ops-hint">尚未入座，没有直接市场。</p>
+        <p v-if="!tree.seated" class="ops-hint">尚未入座，没有直接市场。可用「手动入座」指定上级落座。</p>
         <p v-else-if="tree.markets.length === 0" class="ops-hint">没有直接市场。</p>
         <div v-else class="ops-grid">
           <section v-for="(market, index) in tree.markets" :key="market.userId" class="ops-card">
@@ -139,5 +336,109 @@ function depthText(depth: number | null): string {
         </div>
       </template>
     </div>
+
+    <el-dialog v-model="opDialogVisible" :title="opTitle" width="640px">
+      <p class="ops-hint">{{ opIntro }}</p>
+
+      <el-form label-width="120px">
+        <el-form-item label="目标上级">
+          <div class="op-target-row">
+            <el-input
+              v-model="opTargetQuery"
+              placeholder="用户 ID 或邀请码"
+              clearable
+              @keyup.enter="searchTarget"
+            />
+            <el-button :loading="opTargetLoading" @click="searchTarget">查找</el-button>
+          </div>
+          <p v-if="opTarget" class="ops-meta">
+            {{ opTarget.nickname || '会员' }}（{{ opTarget.userId }}）·
+            {{ opTarget.seated ? `已入座，下级 ${opTarget.childCount}/3` : '未入座，不能作为上级' }}
+          </p>
+        </el-form-item>
+      </el-form>
+
+      <div v-loading="opPreviewLoading">
+        <el-alert
+          v-if="opPreviewError"
+          type="error"
+          :title="opPreviewError"
+          show-icon
+          :closable="false"
+        />
+        <template v-if="opPreview">
+          <el-alert
+            v-if="opPreview.blockers.length > 0"
+            type="error"
+            show-icon
+            :closable="false"
+          >
+            <p v-for="message in opPreview.blockers" :key="message" class="op-blocker">
+              {{ message }}
+            </p>
+          </el-alert>
+          <el-descriptions v-else :column="1" border class="op-preview">
+            <el-descriptions-item v-if="movePreviewView" label="操作对象">
+              {{ movePreviewView.source?.nickname || '会员' }}（{{ movePreviewView.source?.userId }}）· 层级
+              {{ movePreviewView.source?.depth }}
+            </el-descriptions-item>
+            <el-descriptions-item v-if="seatPreviewView?.user" label="操作对象">
+              {{ seatPreviewView.user.nickname || '会员' }}（{{ seatPreviewView.user.userId }}）·
+              {{ seatPreviewView.user.seated ? '已入座' : '未入座' }}
+            </el-descriptions-item>
+            <el-descriptions-item v-if="opPreview.target" label="目标上级">
+              {{ opPreview.target.nickname || '会员' }}（{{ opPreview.target.userId }}）· 已占用
+              {{ opPreview.target.childCount }}/3
+            </el-descriptions-item>
+            <el-descriptions-item v-if="movePreviewView" label="子树规模">
+              {{ movePreviewView.subtreeSize }} 人将随操作对象一起移动，子树内部结构不变
+            </el-descriptions-item>
+            <el-descriptions-item v-if="movePreviewView" label="路径长度">
+              移动后最长路径 {{ pathText(movePreviewView) }}
+            </el-descriptions-item>
+            <el-descriptions-item label="分红时点检查">
+              <span :class="opPreview.gate.blocked ? 'op-gate-blocked' : 'op-gate-ok'">
+                {{ gateText(opPreview) }}
+              </span>
+            </el-descriptions-item>
+          </el-descriptions>
+        </template>
+      </div>
+
+      <template #footer>
+        <el-button @click="opDialogVisible = false">取消</el-button>
+        <el-button type="primary" :disabled="!canConfirm" :loading="opSubmitting" @click="submitOp">
+          确认执行
+        </el-button>
+      </template>
+    </el-dialog>
   </section>
 </template>
+
+<style scoped>
+.op-target-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.op-target-row .el-input {
+  max-width: 320px;
+}
+
+.op-blocker {
+  margin: 2px 0;
+}
+
+.op-preview {
+  margin-top: 8px;
+}
+
+.op-gate-ok {
+  color: var(--el-color-success);
+}
+
+.op-gate-blocked {
+  color: var(--el-color-danger);
+}
+</style>
