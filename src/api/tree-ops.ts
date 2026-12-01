@@ -29,29 +29,12 @@ export interface TreeGate {
   reason: string | null
 }
 
-export interface TreeMovePreview {
-  ok: boolean
-  blockers: string[]
-  source: TreeNodeInfo | null
-  target: TreeNodeInfo | null
-  subtreeSize: number
-  maxNewPathLength: number
-  gate: TreeGate
-}
-
 export interface TreeSeatPreview {
   ok: boolean
   blockers: string[]
   user: { userId: string; nickname: string; seated: boolean } | null
   target: TreeNodeInfo | null
   gate: TreeGate
-}
-
-export interface TreeMoveResult {
-  sourceUserId: string
-  targetUserId: string
-  movedCount: number
-  slot: number
 }
 
 export interface TreeSeatResult {
@@ -81,23 +64,6 @@ export async function lookupTreeUser(query: string): Promise<TreeLookup | null> 
   }
 }
 
-export async function fetchMovePreview(source: string, target: string): Promise<TreeMovePreview> {
-  const { data } = await http.get<unknown>(
-    `/admin/network-tree/move-preview?source=${encodeURIComponent(source)}&target=${encodeURIComponent(target)}`,
-  )
-  const record = asRecord(data)
-  if (!record) throw new ApiError('预检响应无效', 500)
-  return {
-    ok: readBoolean(record.ok) === true,
-    blockers: Array.isArray(record.blockers) ? record.blockers.map((item) => readString(item)) : [],
-    source: readNode(record.source),
-    target: readNode(record.target),
-    subtreeSize: readInteger(record.subtreeSize) ?? 0,
-    maxNewPathLength: readInteger(record.maxNewPathLength) ?? 0,
-    gate: readGate(record.gate),
-  }
-}
-
 export async function fetchSeatPreview(userId: string, target: string): Promise<TreeSeatPreview> {
   const { data } = await http.get<unknown>(
     `/admin/network-tree/seat-preview?userId=${encodeURIComponent(userId)}&target=${encodeURIComponent(target)}`,
@@ -117,26 +83,6 @@ export async function fetchSeatPreview(userId: string, target: string): Promise<
       : null,
     target: readNode(record.target),
     gate: readGate(record.gate),
-  }
-}
-
-export async function moveTree(
-  sourceUserId: string,
-  targetUserId: string,
-  opType: 'move' | 'remove',
-): Promise<TreeMoveResult> {
-  const { data } = await http.post<unknown>('/admin/network-tree/move', {
-    sourceUserId,
-    targetUserId,
-    opType,
-  })
-  const record = asRecord(data)
-  if (!record) throw new ApiError('操作响应无效', 500)
-  return {
-    sourceUserId: readId(record.sourceUserId),
-    targetUserId: readId(record.targetUserId),
-    movedCount: readInteger(record.movedCount) ?? 0,
-    slot: readInteger(record.slot) ?? 0,
   }
 }
 
