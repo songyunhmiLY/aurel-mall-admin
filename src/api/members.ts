@@ -1,5 +1,5 @@
 import { ApiError, http } from './http'
-import { asRecord, readId, readNullableString, readPage, readString } from './json'
+import { asRecord, readBoolean, readId, readNullableString, readPage, readString } from './json'
 
 export interface MemberSummary {
   id: string
@@ -33,6 +33,8 @@ export interface MemberSummary {
   inviteeCount: number
   /** 身份：normal/member + cofounder/studio/ops_team 叠加。 */
   identities: string[]
+  /** 是否为后台创建的空白用户，仅这类用户显示删除按钮。 */
+  blankUser: boolean
   createdAt: string
   updatedAt: string
 }
@@ -176,6 +178,7 @@ function readMember(data: unknown): MemberSummary {
     totalWithdrawnFen: readCount(record, 'totalWithdrawnFen'),
     inviteeCount: readCount(record, 'inviteeCount'),
     identities: readIdentities(record),
+    blankUser: readBoolean(record.blankUser) === true,
     createdAt: readString(record.createdAt),
     updatedAt: readString(record.updatedAt),
   }

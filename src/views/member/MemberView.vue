@@ -230,7 +230,7 @@ function statusTag(status: string): 'success' | 'danger' | 'info' {
       <el-table-column label="操作" width="130" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="openDetail(row)">详情</el-button>
-          <el-button link type="danger" @click="removeBlank(row)">删除</el-button>
+          <el-button v-if="row.blankUser" link type="danger" @click="removeBlank(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
