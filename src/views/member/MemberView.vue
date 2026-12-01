@@ -2,7 +2,10 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { ElMessage, ElMessageBox } from 'element-plus'
+
 import { apiErrorMessage } from '@/api/http'
+import { deleteBlankUser } from '@/api/member-create'
 import {
   fetchMembers,
   formatFen,
@@ -84,6 +87,27 @@ function onPage(next: number): void {
 function openDetail(row: MemberSummary): void {
   detailId.value = row.id
   detailOpen.value = true
+}
+
+/** 删除空白用户：仅限后台创建、无订单/下级/余额等业务数据的用户，服务端逐项校验。 */
+async function removeBlank(row: MemberSummary): Promise<void> {
+  try {
+    await ElMessageBox.confirm(
+      `确定删除用户「${row.nickname || row.id}」（ID ${row.id}）？删除后不可恢复。` +
+        '仅能删除后台创建的空白用户，且该用户必须没有任何订单、下级、钱包余额、奖励记录等业务数据。',
+      '删除空白用户',
+      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  try {
+    await deleteBlankUser(row.id)
+    ElMessage.success('已删除')
+    await load()
+  } catch (error) {
+    loadError.value = apiErrorMessage(error, '删除失败')
+  }
 }
 
 function statusTag(status: string): 'success' | 'danger' | 'info' {
@@ -203,9 +227,10 @@ function statusTag(status: string): 'success' | 'danger' | 'info' {
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="90" fixed="right">
+      <el-table-column label="操作" width="130" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="openDetail(row)">详情</el-button>
+          <el-button link type="danger" @click="removeBlank(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>

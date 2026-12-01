@@ -39,3 +39,8 @@ export async function createBlankUser(input: {
       : null,
   }
 }
+
+/** 删除后台创建的空白用户。服务端校验：无订单、无下级、无余额等业务数据。 */
+export async function deleteBlankUser(userId: string): Promise<void> {
+  await http.post(`/admin/users/${userId}/delete-blank`)
+}
