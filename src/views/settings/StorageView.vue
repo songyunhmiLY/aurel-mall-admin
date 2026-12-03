@@ -106,8 +106,12 @@ async function test(): Promise<void> {
   if (testing.value) return
   testResult.value = null
   actionError.value = ''
-  // 连接测试只认当前表单里的完整凭据，避免用掩码占位去试。
-  if (!draft.secretId.trim() || !draft.secretKey.trim() || !draft.bucket.trim() || !draft.region.trim()) {
+  // 已配置状态下密钥留空表示沿用已保存值（页面只显示掩码），由后端回退取保存的凭据；
+  // 未配置时才要求表单填写完整。
+  if (
+    !loaded.value?.configured &&
+    (!draft.secretId.trim() || !draft.secretKey.trim() || !draft.bucket.trim() || !draft.region.trim())
+  ) {
     testResult.value = { ok: false, message: '请填写完整的 SecretId、SecretKey、Bucket 和 Region 后再测试' }
     return
   }
