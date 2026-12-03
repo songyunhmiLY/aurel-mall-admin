@@ -61,6 +61,7 @@ async function save(): Promise<void> {
 
     <div class="ops-card">
       <div class="switch-row">
+        <el-switch v-model="enabled" :disabled="loading || saving" class="switch-row__control" />
         <div>
           <h2>允许普通会员购买会员商城</h2>
           <p class="ops-meta">
@@ -71,7 +72,6 @@ async function save(): Promise<void> {
             }}
           </p>
         </div>
-        <el-switch v-model="enabled" :disabled="loading || saving" />
       </div>
       <p class="ops-hint">
         <strong>关闭（默认）</strong>：只有会员（已入座联创）能下单会员商城产品，普通会员下单会被拒绝。
@@ -116,9 +116,13 @@ async function save(): Promise<void> {
 .switch-row {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   margin-bottom: 8px;
+}
+
+.switch-row__control {
+  margin-top: 4px;
+  flex-shrink: 0;
 }
 
 .impact-list {
