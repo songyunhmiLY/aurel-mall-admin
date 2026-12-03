@@ -11,8 +11,10 @@ const props = withDefaults(
     placeholder?: string
     height?: number
     disabled?: boolean
+    /** 透传给富文本编辑器的图片上传函数，默认走资讯图上传接口。 */
+    uploader?: (file: File) => Promise<string>
   }>(),
-  { placeholder: '正文内容…', height: 360, disabled: false },
+  { placeholder: '正文内容…', height: 360, disabled: false, uploader: undefined },
 )
 
 const emit = defineEmits<{ 'update:modelValue': [html: string] }>()
@@ -37,6 +39,7 @@ const mode = ref<'edit' | 'source'>('edit')
       :placeholder="placeholder"
       :height="height"
       :disabled="disabled"
+      :uploader="uploader"
       @update:model-value="emit('update:modelValue', $event)"
     />
     <el-input

@@ -18,8 +18,10 @@ const props = withDefaults(
     placeholder?: string
     height?: number
     disabled?: boolean
+    /** 图片上传函数，默认用资讯的富文本图上传接口；商品详情等可传自己的上传实现。 */
+    uploader?: (file: File) => Promise<string>
   }>(),
-  { placeholder: '正文内容…', height: 360, disabled: false },
+  { placeholder: '正文内容…', height: 360, disabled: false, uploader: undefined },
 )
 
 const emit = defineEmits<{ 'update:modelValue': [html: string] }>()
@@ -40,7 +42,7 @@ const editorConfig: Partial<IEditorConfig> = {
       allowedFileTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
       async customUpload(file: File, insertFn: (url: string, alt?: string) => void) {
         try {
-          const url = await uploadArticleImage(file)
+          const url = props.uploader ? await props.uploader(file) : await uploadArticleImage(file)
           insertFn(url, file.name)
         } catch (error) {
           ElMessage.error(apiErrorMessage(error, '图片上传失败'))

@@ -151,7 +151,7 @@ function readShared(draft: ProductDraft): {
   const name = draft.name.trim()
   if (!name || name.length > 128) throw new Error('请填写不超过 128 个字的商品名称')
   const subtitle = emptyToNull(draft.subtitle.trim(), '副标题', 255)
-  const body = emptyToNull(draft.body.trim(), '详情', 20_000)
+  const body = emptyToNull(draft.body.trim(), '详情', 100_000)
   const coverUrl = draft.coverUrl.trim()
   if (coverUrl) assertUrl(coverUrl, '封面')
   const imageUrls = draft.imageUrlsText

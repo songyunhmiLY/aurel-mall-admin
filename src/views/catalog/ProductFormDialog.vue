@@ -6,6 +6,7 @@ import { apiErrorMessage } from '@/api/http'
 import { fenToYuan } from '@/api/money'
 import { uploadImage } from '@/api/storage'
 import ImageUploadField from '@/components/ImageUploadField.vue'
+import RichTextWithSource from '@/components/RichTextWithSource.vue'
 import {
   createProduct,
   fetchProduct,
@@ -83,6 +84,12 @@ function onGalleryFile(event: Event): void {
   if (file) void appendGalleryImage(file)
 }
 
+/** 详情富文本插图上传：优先走对象存储（COS），未配置时后端落库。 */
+async function uploadDetailImage(file: File): Promise<string> {
+  const result = await uploadImage(file)
+  return result.url
+}
+
 function close(): void {
   emit('update:modelValue', false)
 }
@@ -144,7 +151,7 @@ async function save(): Promise<void> {
   <el-dialog
     :model-value="modelValue"
     :title="title"
-    width="640px"
+    width="760px"
     :close-on-click-modal="false"
     @update:model-value="emit('update:modelValue', $event)"
   >
@@ -172,12 +179,11 @@ async function save(): Promise<void> {
           />
         </el-form-item>
         <el-form-item label="详情">
-          <el-input
+          <RichTextWithSource
             v-model="draft.body"
-            type="textarea"
-            :rows="4"
-            maxlength="20000"
-            placeholder="可留空"
+            placeholder="支持图文混排，可留空"
+            :height="320"
+            :uploader="uploadDetailImage"
           />
         </el-form-item>
         <el-form-item label="封面 URL">
