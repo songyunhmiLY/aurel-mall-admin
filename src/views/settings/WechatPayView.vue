@@ -10,7 +10,6 @@ import {
 } from '@/api/wechat-pay'
 import {
   buildWechatPayUpdate,
-  secretDisplay,
   wechatPayStatusCopy,
   type WechatPayDraft,
 } from './wechat-pay-form'
@@ -22,7 +21,7 @@ const actionError = ref('')
 const loaded = ref<WechatPaySettings | null>(null)
 const certificateInput = ref<HTMLInputElement | null>(null)
 const draft = reactive<WechatPayDraft>({
-  mchId: '',
+  merchantId: '',
   apiCertificate: '',
   apiV3Key: '',
 })
@@ -35,7 +34,7 @@ onMounted(() => {
 
 function applyLoaded(settings: WechatPaySettings): void {
   loaded.value = settings
-  draft.mchId = settings.mchId
+  draft.merchantId = settings.merchantId
   draft.apiCertificate = ''
   draft.apiV3Key = ''
 }
@@ -48,7 +47,13 @@ async function load(): Promise<void> {
   } catch (error) {
     loadError.value = apiErrorMessage(error, '读取微信支付配置失败')
     if (!loaded.value) {
-      applyLoaded({ mchId: '', apiCertificate: '', apiV3Key: '', configured: false })
+      applyLoaded({
+        merchantId: '',
+        apiV3KeyMasked: '',
+        certificateConfigured: false,
+        configured: false,
+        updatedAt: null,
+      })
     }
   } finally {
     loading.value = false
@@ -57,10 +62,15 @@ async function load(): Promise<void> {
 
 async function save(): Promise<void> {
   if (!loaded.value || saving.value) return
-  saving.value = true
   actionError.value = ''
+  const update = buildWechatPayUpdate(draft, loaded.value)
+  if (!update) {
+    actionError.value = '没有需要保存的修改：商户号、证书、密钥都为空时不会覆盖服务器配置'
+    return
+  }
+  saving.value = true
   try {
-    const saved = await saveWechatPaySettings(buildWechatPayUpdate(draft, loaded.value))
+    const saved = await saveWechatPaySettings(update)
     applyLoaded(saved)
     loadError.value = ''
     ElMessage.success('已保存')
@@ -125,17 +135,21 @@ function onCertificateFile(event: Event): void {
     />
     <el-form label-position="top" :disabled="loading || saving" @submit.prevent="save">
       <el-form-item label="商户号">
-        <el-input v-model="draft.mchId" autocomplete="off" placeholder="微信支付商户号" />
+        <el-input
+          v-model="draft.merchantId"
+          autocomplete="off"
+          placeholder="微信支付商户号（纯数字，如 1005366368）"
+        />
       </el-form-item>
       <el-form-item label="API 证书">
-        <p class="current">当前：{{ secretDisplay(loaded?.apiCertificate ?? '') }}</p>
+        <p class="current">当前：{{ loaded?.certificateConfigured ? '已配置' : '未配置' }}</p>
         <el-input
           v-model="draft.apiCertificate"
           type="textarea"
           :rows="6"
           spellcheck="false"
           autocomplete="off"
-          placeholder="粘贴 PEM 文本。已配置时留空表示不修改"
+          placeholder="粘贴 apiclient_cert.pem 与 apiclient_key.pem 的完整内容（含 BEGIN/END 行）。留空表示不修改"
         />
         <div class="file-row">
           <el-button @click="chooseCertificate">选择证书文件</el-button>
@@ -149,15 +163,17 @@ function onCertificateFile(event: Event): void {
         </div>
       </el-form-item>
       <el-form-item label="APIv3 密钥">
-        <p class="current">当前：{{ secretDisplay(loaded?.apiV3Key ?? '') }}</p>
+        <p class="current">当前：{{ loaded?.apiV3KeyMasked || '未配置' }}</p>
         <el-input
           v-model="draft.apiV3Key"
           type="password"
           show-password
           autocomplete="off"
-          placeholder="填写新的 APIv3 密钥。已配置时留空表示不修改"
+          maxlength="32"
+          placeholder="32 位 APIv3 密钥。已配置时留空表示不修改"
         />
       </el-form-item>
+      <p v-if="loaded?.updatedAt" class="hint">最近更新：{{ loaded.updatedAt }}</p>
       <el-alert
         v-if="actionError"
         class="action-error"

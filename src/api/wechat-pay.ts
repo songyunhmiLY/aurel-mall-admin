@@ -2,17 +2,18 @@ import { ApiError, http } from './http'
 
 /** 与 GET/PUT /api/v1/admin/settings/wechat-pay 的 data 对应。 */
 export interface WechatPaySettings {
-  mchId: string
-  /** 未配置时为空。已配置时应为掩码（含 *），客户端不展示不含 * 的原文。 */
-  apiCertificate: string
-  /** 未配置时为空。已配置时应为掩码（含 *）。 */
-  apiV3Key: string
-  /** 缺省时，仅当三项都非空才视为已配置。 */
-  configured?: boolean
+  merchantId: string
+  /** APIv3 密钥掩码（含 *），未配置时为空串。客户端不接触原文。 */
+  apiV3KeyMasked: string
+  /** 商户证书是否已配置且可解析。 */
+  certificateConfigured: boolean
+  /** 三项齐备才为 true。 */
+  configured: boolean
+  updatedAt: string | null
 }
 
 export interface WechatPayUpdate {
-  mchId: string
+  merchantId?: string
   apiCertificate?: string
   apiV3Key?: string
 }
@@ -31,20 +32,17 @@ export async function saveWechatPaySettings(body: WechatPayUpdate): Promise<Wech
 }
 
 export function normalizeWechatPaySettings(data: unknown): WechatPaySettings {
-  if (data == null) {
-    return { mchId: '', apiCertificate: '', apiV3Key: '', configured: false }
-  }
-  if (typeof data !== 'object') {
+  if (data == null || typeof data !== 'object') {
     throw new ApiError('微信支付配置响应无效', 500)
   }
   const record = data as Record<string, unknown>
-  const settings: WechatPaySettings = {
-    mchId: asString(record.mchId),
-    apiCertificate: asString(record.apiCertificate),
-    apiV3Key: asString(record.apiV3Key),
+  return {
+    merchantId: asString(record.merchantId),
+    apiV3KeyMasked: asString(record.apiV3KeyMasked),
+    certificateConfigured: record.certificateConfigured === true,
+    configured: record.configured === true,
+    updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : null,
   }
-  if (typeof record.configured === 'boolean') settings.configured = record.configured
-  return settings
 }
 
 function asString(value: unknown): string {
