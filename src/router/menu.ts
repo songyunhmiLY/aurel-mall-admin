@@ -281,6 +281,13 @@ export const adminSections: AdminMenuSection[] = [
         permission: 'settings.withdrawal-display-names',
         icon: PriceTag,
       },
+      {
+        key: 'settings-storage',
+        title: '对象存储',
+        path: paths.settingsStorage,
+        permission: 'settings',
+        icon: Picture,
+      },
     ],
   },
   // 仿真演练只在非正式环境出现：正式构建不设 VITE_SIMULATION_ENABLED，整组菜单都不存在。

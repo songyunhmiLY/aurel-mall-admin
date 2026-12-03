@@ -5,12 +5,12 @@ import { createBanner, fetchBanner, updateBanner, type AdminBanner } from '@/api
 import { bannerTitleMax, imageUrlMax, pagePathMax, sortMax, sortMin } from '@/api/home'
 import { apiErrorMessage } from '@/api/http'
 import { shelfStatusLabel } from './labels'
+import ImageUploadField from '@/components/ImageUploadField.vue'
 import {
   bannerCreateBody,
   bannerProblem,
   bannerUpdateBody,
   emptyBannerDraft,
-  httpImageUrl,
   type BannerDraft,
 } from './content-form'
 
@@ -43,8 +43,6 @@ const showProblem = computed(() => {
     (draft.sortOrder === 0 || draft.sortOrder == null)
   return !untouched
 })
-const previewUrl = computed(() => httpImageUrl(draft.imageUrl))
-
 watch(
   () => [props.modelValue, props.bannerId] as const,
   ([open]) => {
@@ -136,20 +134,12 @@ async function save(): Promise<void> {
           />
         </el-form-item>
         <el-form-item label="图片地址">
-          <el-input
+          <ImageUploadField
             v-model="draft.imageUrl"
             :maxlength="imageUrlMax"
-            show-word-limit
-            placeholder="http 或 https 图片地址"
+            placeholder="http 或 https 图片地址，或点击上传"
+            hint="可手填地址，也可点击「上传」存入对象存储。"
           />
-          <p class="field-hint">
-            填写图片的 http 或 https 地址，最多 {{ imageUrlMax }} 字。这里不上传文件。
-          </p>
-          <el-image v-if="previewUrl" class="preview" :src="previewUrl" fit="cover">
-            <template #error>
-              <span class="preview__fallback">图片无法预览</span>
-            </template>
-          </el-image>
         </el-form-item>
         <el-form-item label="跳转页面">
           <el-input
@@ -220,20 +210,4 @@ async function save(): Promise<void> {
   font-size: 13px;
 }
 
-.preview {
-  width: 160px;
-  height: 90px;
-  margin-top: 8px;
-  border-radius: 8px;
-}
-
-.preview__fallback {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  color: var(--aurel-muted);
-  font-size: 12px;
-  background: var(--aurel-paper);
-}
 </style>

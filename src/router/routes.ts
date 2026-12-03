@@ -186,6 +186,12 @@ const adminChildren: RouteRecordRaw[] = [
         meta: { title: '提现分类', section: '设置' },
       },
       {
+        path: 'settings/storage',
+        name: 'settings-storage',
+        component: () => import('@/views/settings/StorageView.vue'),
+        meta: { title: '对象存储', section: '设置' },
+      },
+      {
         path: ':pathMatch(.*)*',
         name: 'not-found',
         component: () => import('@/views/error/NotFoundView.vue'),

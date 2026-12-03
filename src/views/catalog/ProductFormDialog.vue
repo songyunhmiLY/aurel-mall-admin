@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
 
 import { apiErrorMessage } from '@/api/http'
 import { fenToYuan } from '@/api/money'
+import { uploadImage } from '@/api/storage'
+import ImageUploadField from '@/components/ImageUploadField.vue'
 import {
   createProduct,
   fetchProduct,
@@ -36,6 +39,8 @@ const saving = ref(false)
 const loadError = ref('')
 const actionError = ref('')
 const currentPriceFen = ref<number | null>(null)
+const uploadingGallery = ref(false)
+const galleryInput = ref<HTMLInputElement | null>(null)
 const draft = reactive<ProductDraft>(createDraft())
 
 const editing = computed(() => props.productId != null)
@@ -50,6 +55,33 @@ watch(
     if (open) void load()
   },
 )
+
+async function appendGalleryImage(file: File): Promise<void> {
+  uploadingGallery.value = true
+  try {
+    const result = await uploadImage(file)
+    const lines = draft.imageUrlsText.split('\n').map((line) => line.trim()).filter(Boolean)
+    if (lines.length >= 20) {
+      ElMessage.warning('附图最多 20 个')
+      return
+    }
+    lines.push(result.url)
+    draft.imageUrlsText = lines.join('\n')
+    ElMessage.success('已上传附图')
+  } catch (error) {
+    ElMessage.error(apiErrorMessage(error, '附图上传失败'))
+  } finally {
+    uploadingGallery.value = false
+  }
+}
+
+function onGalleryFile(event: Event): void {
+  const input = event.target
+  if (!(input instanceof HTMLInputElement)) return
+  const file = input.files?.[0]
+  input.value = ''
+  if (file) void appendGalleryImage(file)
+}
 
 function close(): void {
   emit('update:modelValue', false)
@@ -149,15 +181,25 @@ async function save(): Promise<void> {
           />
         </el-form-item>
         <el-form-item label="封面 URL">
-          <el-input v-model="draft.coverUrl" placeholder="https:// 可留空" />
+          <ImageUploadField v-model="draft.coverUrl" placeholder="https:// 可留空，或点击上传" />
         </el-form-item>
         <el-form-item label="附图 URL">
-          <el-input
-            v-model="draft.imageUrlsText"
-            type="textarea"
-            :rows="3"
-            placeholder="每行一个 http 或 https 链接，最多 20 个，可留空"
-          />
+          <div class="gallery-field">
+            <el-input
+              v-model="draft.imageUrlsText"
+              type="textarea"
+              :rows="3"
+              placeholder="每行一个 http 或 https 链接，最多 20 个，可留空"
+            />
+            <el-button :loading="uploadingGallery" @click="galleryInput?.click()">上传附图</el-button>
+            <input
+              ref="galleryInput"
+              type="file"
+              accept="image/png,image/jpeg,image/gif,image/webp"
+              class="hidden-input"
+              @change="onGalleryFile"
+            />
+          </div>
         </el-form-item>
         <el-form-item label="状态">
           <el-select v-model="draft.status">
@@ -241,4 +283,6 @@ async function save(): Promise<void> {
   color: var(--aurel-muted);
   font-size: 12px;
 }
+.gallery-field { width: 100%; }
+.hidden-input { display: none; }
 </style>
