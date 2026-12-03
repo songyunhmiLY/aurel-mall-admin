@@ -138,7 +138,7 @@ async function save(): Promise<void> {
             v-model="draft.imageUrl"
             :maxlength="imageUrlMax"
             placeholder="http 或 https 图片地址，或点击上传"
-            hint="可手填地址，也可点击「上传」存入对象存储。"
+            hint="建议横图，比例约 2.3:1（如 1200×520）。小程序端固定高度显示，不足或超出比例会居中裁切。"
           />
         </el-form-item>
         <el-form-item label="跳转页面">

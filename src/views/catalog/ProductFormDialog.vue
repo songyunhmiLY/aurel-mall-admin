@@ -187,7 +187,11 @@ async function save(): Promise<void> {
           />
         </el-form-item>
         <el-form-item label="封面 URL">
-          <ImageUploadField v-model="draft.coverUrl" placeholder="https:// 可留空，或点击上传" />
+          <ImageUploadField
+            v-model="draft.coverUrl"
+            placeholder="https:// 可留空，或点击上传"
+            hint="建议正方形 ≥800×800。详情页轮播约 1.05:1、列表为 1:1，非正方形会居中裁切。"
+          />
         </el-form-item>
         <el-form-item label="附图 URL">
           <div class="gallery-field">
@@ -206,6 +210,7 @@ async function save(): Promise<void> {
               @change="onGalleryFile"
             />
           </div>
+          <p class="field-hint">附图与封面一起在详情页轮播展示，比例要求同封面：正方形 ≥800×800，最多 20 张。</p>
         </el-form-item>
         <el-form-item label="状态">
           <el-select v-model="draft.status">

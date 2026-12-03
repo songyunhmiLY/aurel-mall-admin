@@ -113,6 +113,9 @@ async function save(): Promise<void> {
           :disabled="!loaded"
           placeholder="每行一个图片地址，可以留空"
         />
+        <p class="ops-hint">
+          显示在首页联合创始人卡片左侧（宽约 108px），建议近正方形 1:1 至 4:5、每张 ≥300×300，主体居中，超出比例会居中裁切。
+        </p>
         <div v-if="entryPreviews.length" class="previews">
           <el-image v-for="url in entryPreviews" :key="url" class="preview" :src="url" fit="cover">
             <template #error>

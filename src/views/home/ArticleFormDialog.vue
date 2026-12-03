@@ -195,6 +195,7 @@ async function save(): Promise<void> {
           />
           <p class="field-hint">
             可以留空。填写时须是 http 或 https，最多 {{ imageUrlMax }} 字。这里不上传文件。
+            建议正方形 ≥600×600：列表显示为 1:1 小缩略图，详情页为 1:1 大图，非正方形会居中裁切。
           </p>
           <el-image v-if="previewUrl" class="preview" :src="previewUrl" fit="cover">
             <template #error>

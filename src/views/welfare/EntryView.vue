@@ -220,6 +220,9 @@ function poolTimeText(row: WelfarePoolOverride): string {
           :disabled="!loaded"
           placeholder="图片地址，可以留空"
         />
+        <p class="ops-hint">
+          显示在首页福利专场卡片左侧（宽约 108px），建议近正方形 1:1 至 4:5、≥300×300，主体居中，超出比例会居中裁切。
+        </p>
         <el-image v-if="previewUrl" class="preview" :src="previewUrl" fit="cover">
           <template #error>
             <span class="preview__fallback">图片无法预览</span>
