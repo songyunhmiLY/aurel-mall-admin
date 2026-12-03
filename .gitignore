@@ -47,3 +47,4 @@ __screenshots__/
 # Local build backups, never commit
 dist.bak
 dist.bak2
+*.tgz
