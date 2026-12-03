@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import '@wangeditor/editor/dist/css/style.css'
-import { computed, onBeforeUnmount, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { IDomEditor, IEditorConfig, IToolbarConfig } from '@wangeditor/editor'
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
@@ -56,7 +56,28 @@ const containerStyle = computed(() => ({ height: `${props.height}px` }))
 
 function onCreated(editor: IDomEditor): void {
   editorRef.value = editor
+  // editorConfig 里的 readOnly 只在创建时读取一次，这里按当前状态兜底校正。
+  if (props.disabled) {
+    editor.disable()
+  } else {
+    editor.enable()
+  }
 }
+
+// 页面普遍先以 loading 态挂载编辑器、数据到达后再解除禁用；
+// wangEditor 的 readOnly 不会响应配置变化，必须手动 enable/disable。
+watch(
+  () => props.disabled,
+  (disabled) => {
+    const editor = editorRef.value
+    if (!editor) return
+    if (disabled) {
+      editor.disable()
+    } else {
+      editor.enable()
+    }
+  },
+)
 
 function onHtmlInput(html: string): void {
   emit('update:modelValue', html)
