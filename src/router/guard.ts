@@ -28,7 +28,7 @@ export function installGuard(router: Router): void {
       .map((record) => record.meta.title)
       .filter((title): title is string => Boolean(title))
     document.title = titles.length
-      ? `${titles.join(' / ')} · 奥瑞尔经销商城`
-      : '奥瑞尔经销商城 · 管理后台'
+      ? `${titles.join(' / ')} · 康链荟 KANGLINK`
+      : '康链荟 KANGLINK · 管理后台'
   })
 }

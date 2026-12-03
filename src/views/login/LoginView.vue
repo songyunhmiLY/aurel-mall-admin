@@ -62,8 +62,8 @@ async function submit(): Promise<void> {
 <template>
   <div class="login">
     <section class="login__brand">
-      <p class="login__mark">AUREL</p>
-      <h1>奥瑞尔经销商城</h1>
+      <p class="login__mark">KANGLINK</p>
+      <h1>康链荟</h1>
       <p>管理后台</p>
     </section>
     <section class="login__panel">
@@ -132,14 +132,15 @@ async function submit(): Promise<void> {
 
 .login__mark {
   color: #9fd4cb;
-  letter-spacing: 0.18em;
-  font-size: 13px;
+  letter-spacing: 0.32em;
+  font-size: 11px;
+  font-weight: 400;
 }
 
 .login__brand h1 {
   font-size: 40px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  letter-spacing: 0.12em;
 }
 
 .card {

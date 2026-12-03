@@ -58,10 +58,10 @@ const activePath = computed(() => {
 <template>
   <div class="sidebar">
     <div class="brand">
-      <span class="brand__mark">奥</span>
+      <span class="brand__mark">康</span>
       <span v-show="!collapsed" class="brand__text">
-        <strong>奥瑞尔</strong>
-        <small>经销商城</small>
+        <strong>康链荟</strong>
+        <small>KANGLINK</small>
       </span>
     </div>
     <el-menu class="menu" :collapse="collapsed" :default-active="activePath" router>
