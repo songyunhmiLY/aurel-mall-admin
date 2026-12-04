@@ -125,7 +125,7 @@ function statusTag(status: string): 'success' | 'danger' | 'info' {
     <p class="hint">
       可按用户 ID、昵称或手机号查询。昵称按包含匹配，手机号和 ID
       按完整值匹配。累计实付 = 创业实付 + 商城实付，只统计已支付未退款订单实际从微信收到的钱，
-      积分/余额抵扣不计入。创业/商城列显示「实付（微信）/ 下单总金额（应付，含运费）」，两者差额为积分或余额抵扣。
+      积分/余额抵扣不计入。创业/商城列显示「实付（微信）/ 订单总额（应付，含运费）」，两者差额为积分或余额抵扣。
       账户列显示可提现 / 积分 / 消费金账户余额（含冻结）。身份：普通=只注册未入座，会员=已入座，
       联创/工作室/运营团队按在籍记录叠加。累计提现为已打款结算单合计。邀请人数为直接邀请的下级总数。
       勾选「仅看积分 ≥ 1000」只列出积分余额达到 1000 的会员。邀请码为该会员的专属邀请码，为空表示尚未生成。
@@ -184,12 +184,12 @@ function statusTag(status: string): 'success' | 'danger' | 'info' {
           {{ formatFen(row.startupPaidFen + row.mallPaidFen) }}
         </template>
       </el-table-column>
-      <el-table-column label="创业 实付/应付" min-width="150" align="right">
+      <el-table-column label="创业 实付/总额" min-width="150" align="right">
         <template #default="{ row }">
           {{ formatFen(row.startupPaidFen) }} / {{ formatFen(row.startupPayableFen) }}
         </template>
       </el-table-column>
-      <el-table-column label="商城 实付/应付" min-width="150" align="right">
+      <el-table-column label="商城 实付/总额" min-width="150" align="right">
         <template #default="{ row }">
           {{ formatFen(row.mallPaidFen) }} / {{ formatFen(row.mallPayableFen) }}
         </template>
