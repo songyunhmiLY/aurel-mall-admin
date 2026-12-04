@@ -17,6 +17,8 @@ export interface CashLedgerEntry {
   amountFen: string
   bizType: string
   bizId: string
+  /** 调账类流水附带调账备注，其余为空。 */
+  remark: string
   occurredAt: string
 }
 
@@ -85,6 +87,7 @@ export async function fetchCashLedger(
       amountFen: readDecimalFen(item.amountFen) ?? '0',
       bizType: readString(item.bizType),
       bizId: readString(item.bizId),
+      remark: typeof item.remark === 'string' ? item.remark : '',
       occurredAt: readString(item.occurredAt),
     })),
     total: readInteger(record.total) ?? 0,

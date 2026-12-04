@@ -99,6 +99,7 @@ const BUSINESS_LABELS: Record<string, string> = {
   cofounder_activation: '联合创始人开通',
   wechat_refund: '微信退款',
   withdrawal_payout: '提现打款',
+  wallet_adjust: '调账',
 }
 
 const WALLET_LABELS: Record<string, string> = {
@@ -445,6 +446,9 @@ onMounted(() => {
             </el-table-column>
             <el-table-column label="金额" align="right" width="140">
               <template #default="{ row }">{{ yuan(row.amountFen) }} 元</template>
+            </el-table-column>
+            <el-table-column label="备注" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.remark || '—' }}</template>
             </el-table-column>
             <el-table-column label="关联单号" min-width="140">
               <template #default="{ row }">
