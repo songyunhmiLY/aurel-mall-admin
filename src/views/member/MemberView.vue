@@ -94,7 +94,8 @@ async function removeBlank(row: MemberSummary): Promise<void> {
   try {
     await ElMessageBox.confirm(
       `确定删除用户「${row.nickname || row.id}」（ID ${row.id}）？删除后不可恢复。` +
-        '仅能删除后台创建的空白用户，且该用户必须没有任何订单、下级、钱包余额、奖励记录等业务数据。',
+        '仅能删除后台创建的空白用户，且该用户必须没有任何订单、下级、钱包余额、奖励记录等业务数据。' +
+        '市场树前两层（根账户的直接与二级市场用户）受保护，不可删除。',
       '删除空白用户',
       { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
     )
