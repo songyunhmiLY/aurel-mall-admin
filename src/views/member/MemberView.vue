@@ -128,7 +128,7 @@ function statusTag(status: string): 'success' | 'danger' | 'info' {
       积分/余额抵扣不计入。创业/商城列显示「实付（微信）/ 下单总金额（应付，含运费）」，两者差额为积分或余额抵扣。
       账户列显示可提现 / 积分 / 消费金账户余额（含冻结）。身份：普通=只注册未入座，会员=已入座，
       联创/工作室/运营团队按在籍记录叠加。累计提现为已打款结算单合计。邀请人数为直接邀请的下级总数。
-      勾选「仅看积分 ≥ 1000」只列出积分余额达到 1000 的会员。
+      勾选「仅看积分 ≥ 1000」只列出积分余额达到 1000 的会员。邀请码为该会员的专属邀请码，为空表示尚未生成。
     </p>
     <el-alert v-if="loadError" type="error" :title="loadError" show-icon :closable="false" />
 
@@ -172,6 +172,12 @@ function statusTag(status: string): 'success' | 'danger' | 'info' {
       </el-table-column>
       <el-table-column label="手机号" min-width="130">
         <template #default="{ row }">{{ row.phone || '—' }}</template>
+      </el-table-column>
+      <el-table-column label="邀请码" width="110">
+        <template #default="{ row }">
+          <span v-if="row.inviteCode" class="invite-code">{{ row.inviteCode }}</span>
+          <span v-else>—</span>
+        </template>
       </el-table-column>
       <el-table-column label="累计实付（微信）" min-width="120" align="right">
         <template #default="{ row }">
@@ -293,6 +299,11 @@ function statusTag(status: string): 'success' | 'danger' | 'info' {
 
 .wallet-cell {
   white-space: nowrap;
+}
+
+.invite-code {
+  font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
+  letter-spacing: 0.04em;
 }
 
 .avatar {
