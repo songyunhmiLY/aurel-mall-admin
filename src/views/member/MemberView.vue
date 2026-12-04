@@ -124,7 +124,7 @@ function statusTag(status: string): 'success' | 'danger' | 'info' {
     </header>
     <p class="hint">
       可按用户 ID、昵称或手机号查询。昵称按包含匹配，手机号和 ID
-      按完整值匹配。累计实付（微信）= 创业实付 + 商城实付，只统计已支付未退款订单实际从微信收到的钱，
+      按完整值匹配。累计实付 = 创业实付 + 商城实付，只统计已支付未退款订单实际从微信收到的钱，
       积分/余额抵扣不计入。创业/商城列显示「实付（微信）/ 下单总金额（应付，含运费）」，两者差额为积分或余额抵扣。
       账户列显示可提现 / 积分 / 消费金账户余额（含冻结）。身份：普通=只注册未入座，会员=已入座，
       联创/工作室/运营团队按在籍记录叠加。累计提现为已打款结算单合计。邀请人数为直接邀请的下级总数。
@@ -179,7 +179,7 @@ function statusTag(status: string): 'success' | 'danger' | 'info' {
           <span v-else>—</span>
         </template>
       </el-table-column>
-      <el-table-column label="累计实付（微信）" min-width="120" align="right">
+      <el-table-column label="累计实付" min-width="120" align="right">
         <template #default="{ row }">
           {{ formatFen(row.startupPaidFen + row.mallPaidFen) }}
         </template>
