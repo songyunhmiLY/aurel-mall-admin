@@ -198,3 +198,101 @@ function readTransfer(data: unknown): ConsumptionTransferRow {
     createdAt: readNullableString(record.createdAt),
   }
 }
+
+export interface WalletAdjustmentRow {
+  id: string
+  userId: string
+  userNickname: string
+  walletType: string
+  direction: string
+  amountFen: string
+  remark: string
+  cashDirection: string
+  cashAmountFen: string
+  operatorAdminId: string
+  operatorName: string
+  createdAt: string
+}
+
+export interface WalletAdjustmentPage {
+  items: WalletAdjustmentRow[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface WalletAdjustmentInput {
+  userId: string
+  walletType: 'points' | 'consumption'
+  direction: 'credit' | 'debit'
+  amountFen: string
+  remark: string
+  cashDirection: 'none' | 'inflow' | 'outflow'
+  cashAmountFen?: string
+}
+
+/** 后台调账：积分/消费账户加款或扣款，可联动线下现金收付。 */
+export async function createWalletAdjustment(
+  input: WalletAdjustmentInput,
+): Promise<WalletAdjustmentRow> {
+  const body: Record<string, unknown> = {
+    walletType: input.walletType,
+    direction: input.direction,
+    amountFen: input.amountFen,
+    remark: input.remark,
+    cashDirection: input.cashDirection,
+  }
+  if (input.cashAmountFen) body.cashAmountFen = input.cashAmountFen
+  const { data } = await http.post<unknown>(
+    `/admin/users/${encodeURIComponent(input.userId)}/wallet-adjustments`,
+    body,
+  )
+  return readAdjustment(data)
+}
+
+export async function fetchWalletAdjustments(query: {
+  userId?: string
+  walletType?: string
+  page: number
+  pageSize: number
+}): Promise<WalletAdjustmentPage> {
+  const params: Record<string, string> = {
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+  }
+  if (query.userId) params.userId = query.userId
+  if (query.walletType) params.walletType = query.walletType
+  const { data } = await http.get<unknown>('/admin/wallet-adjustments', { params })
+  const record = asRecord(data)
+  const items = Array.isArray(record?.items) ? record.items : []
+  return {
+    items: items.map((item) => readAdjustment(item)),
+    total: typeof record?.total === 'number' ? record.total : 0,
+    page: typeof record?.page === 'number' ? record.page : query.page,
+    pageSize: typeof record?.pageSize === 'number' ? record.pageSize : query.pageSize,
+  }
+}
+
+function readAdjustment(data: unknown): WalletAdjustmentRow {
+  const record = asRecord(data)
+  const id = readId(record?.id)
+  const userId = readId(record?.userId)
+  const amountFen = readDecimalFen(record?.amountFen)
+  if (!record || !id || !userId || amountFen == null) {
+    throw new ApiError('调账记录响应无效', 500)
+  }
+  return {
+    id,
+    userId,
+    userNickname: readString(record.userNickname),
+    walletType: readString(record.walletType),
+    direction: readString(record.direction),
+    amountFen,
+    remark: readString(record.remark),
+    cashDirection: readString(record.cashDirection),
+    cashAmountFen: readDecimalFen(record.cashAmountFen) ?? '0',
+    operatorAdminId: readId(record.operatorAdminId),
+    operatorName: readString(record.operatorName),
+    createdAt: readNullableString(record.createdAt),
+  }
+}

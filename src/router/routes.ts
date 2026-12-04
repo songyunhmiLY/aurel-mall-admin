@@ -153,7 +153,7 @@ const adminChildren: RouteRecordRaw[] = [
         path: 'withdrawals',
         name: 'withdrawals',
         component: () => import('@/views/finance/WithdrawalView.vue'),
-        meta: { title: '提现审核', section: '财务' },
+        meta: { title: '提现&调账', section: '财务' },
       },
       {
         path: 'finance',

@@ -233,7 +233,7 @@ export const adminSections: AdminMenuSection[] = [
     tabs: [
       {
         key: 'withdrawals',
-        title: '提现审核',
+        title: '提现&调账',
         path: paths.withdrawals,
         permission: 'finance.withdrawals',
         icon: CreditCard,
