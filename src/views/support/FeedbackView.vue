@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { apiErrorMessage } from '@/api/http'
 import {
+  deleteFeedback,
   fetchFeedback,
   fetchFeedbackDetail,
   handleFeedback,
@@ -23,6 +24,7 @@ const loadError = ref('')
 const detailVisible = ref(false)
 const detailLoading = ref(false)
 const handling = ref(false)
+const deletingId = ref('')
 const current = ref<Feedback | null>(null)
 const handlingForm = reactive({ handledBy: '', handlingNote: '' })
 
@@ -99,6 +101,35 @@ async function openDetail(row: Feedback): Promise<void> {
     ElMessage.error(apiErrorMessage(error, '读取反馈详情失败'))
   } finally {
     detailLoading.value = false
+  }
+}
+
+async function remove(row: Feedback): Promise<void> {
+  if (deletingId.value) return
+  try {
+    await ElMessageBox.confirm(
+      `确定删除编号为 ${row.id} 的反馈吗？删除后无法恢复，反馈内容和处理记录都将一并移除。`,
+      '删除反馈',
+      {
+        type: 'warning',
+        confirmButtonText: '确认删除',
+        cancelButtonText: '取消',
+        distinguishCancelAndClose: true,
+      },
+    )
+  } catch {
+    return
+  }
+  deletingId.value = row.id
+  try {
+    await deleteFeedback(row.id)
+    ElMessage.success('反馈已删除')
+    if (items.value.length === 1 && page.value > 1) page.value -= 1
+    await load()
+  } catch (error) {
+    ElMessage.error(apiErrorMessage(error, '删除失败'))
+  } finally {
+    deletingId.value = ''
   }
 }
 
@@ -202,10 +233,20 @@ function formatTime(value: string): string {
         <el-table-column label="处理人" width="120">
           <template #default="{ row }">{{ row.handledBy || '—' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="140" fixed="right">
+        <el-table-column label="操作" width="190" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">
               {{ row.status === 'unread' ? '查看并处理' : '查看详情' }}
+            </el-button>
+            <el-button
+              v-if="row.status === 'processing'"
+              link
+              type="danger"
+              :loading="deletingId === row.id"
+              :disabled="Boolean(deletingId)"
+              @click="remove(row)"
+            >
+              删除
             </el-button>
           </template>
         </el-table-column>

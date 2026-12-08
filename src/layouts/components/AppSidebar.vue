@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import router from '@/router'
 
 import { usePermissionStore } from '@/stores/permission'
 import {
@@ -14,7 +14,7 @@ defineProps<{
   collapsed: boolean
 }>()
 
-const route = useRoute()
+const route = computed(() => router.currentRoute.value)
 const permission = usePermissionStore()
 
 interface VisibleSection {
@@ -43,15 +43,15 @@ const sections = computed<VisibleSection[]>(() =>
 )
 
 const activePath = computed(() => {
-  const section = findSectionByPath(route.path)
+  const section = findSectionByPath(route.value.path)
   if (!section) {
-    return route.path
+    return route.value.path
   }
   const tabs = accessibleTabs(section)
   const current = tabs
-    .filter((tab) => route.path === tab.path || route.path.startsWith(`${tab.path}/`))
+    .filter((tab) => route.value.path === tab.path || route.value.path.startsWith(`${tab.path}/`))
     .sort((left, right) => right.path.length - left.path.length)[0]
-  return current?.path ?? tabs[0]?.path ?? route.path
+  return current?.path ?? tabs[0]?.path ?? route.value.path
 })
 </script>
 

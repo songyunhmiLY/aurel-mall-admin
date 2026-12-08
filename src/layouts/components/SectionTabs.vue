@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import router from '@/router'
 
 import { findSectionByPath, findTabByPath } from '@/router/menu'
 import { usePermissionStore } from '@/stores/permission'
 
-const route = useRoute()
-const router = useRouter()
+const route = computed(() => router.currentRoute.value)
 const permission = usePermissionStore()
 
-const section = computed(() => findSectionByPath(route.path))
+const section = computed(() => findSectionByPath(route.value.path))
 
 const tabs = computed(() =>
   section.value ? section.value.tabs.filter((tab) => permission.canAccess(tab.permission)) : [],
@@ -19,14 +18,14 @@ const active = computed(() => {
   if (!section.value) {
     return ''
   }
-  return findTabByPath(section.value, route.path)?.key ?? ''
+  return findTabByPath(section.value, route.value.path)?.key ?? ''
 })
 
 const visible = computed(() => tabs.value.length > 1)
 
 function go(key: string | number): void {
   const tab = tabs.value.find((item) => item.key === String(key))
-  if (tab && tab.path !== route.path) {
+  if (tab && tab.path !== route.value.path) {
     void router.push(tab.path)
   }
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import router from '@/router'
 import { Expand, Fold } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
 
@@ -15,13 +15,12 @@ const emit = defineEmits<{
   toggle: []
 }>()
 
-const route = useRoute()
-const router = useRouter()
+const route = computed(() => router.currentRoute.value)
 const auth = useAuthStore()
 
 const crumbs = computed(() => {
-  const section = route.meta.section
-  const title = route.meta.title
+  const section = route.value.meta?.section
+  const title = route.value.meta?.title
   return [section, title].filter((item): item is string => Boolean(item))
 })
 

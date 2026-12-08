@@ -50,6 +50,10 @@ export async function handleFeedback(id: string, handledBy: string, handlingNote
   return readFeedback(data)
 }
 
+export async function deleteFeedback(id: string): Promise<void> {
+  await http.delete(`/admin/feedback/${id}`)
+}
+
 function readFeedback(value: unknown): Feedback {
   const row = asRecord(value) ?? {}
   const status = readString(row.status)

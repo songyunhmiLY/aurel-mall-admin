@@ -1,18 +1,25 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 
 import AppHeader from './components/AppHeader.vue'
 import AppSidebar from './components/AppSidebar.vue'
 import SectionTabs from './components/SectionTabs.vue'
 
 const collapsed = ref(false)
+const sidebarReady = ref(false)
+
+onMounted(() => {
+  void nextTick(() => {
+    sidebarReady.value = true
+  })
+})
 </script>
 
 <template>
   <el-container class="shell">
-    <el-aside :width="collapsed ? '64px' : '220px'" class="shell__aside">
-      <AppSidebar :collapsed="collapsed" />
-    </el-aside>
+    <aside class="shell__aside" :style="{ width: collapsed ? '64px' : '220px' }">
+      <AppSidebar v-if="sidebarReady" :collapsed="collapsed" />
+    </aside>
     <el-container>
       <el-header class="shell__header" height="56px">
         <AppHeader :collapsed="collapsed" @toggle="collapsed = !collapsed" />

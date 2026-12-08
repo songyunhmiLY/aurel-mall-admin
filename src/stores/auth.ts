@@ -3,8 +3,9 @@ import { defineStore } from 'pinia'
 
 import { login as requestLogin, type LoginPayload } from '@/api/auth'
 import { clearSession, readSession, writeSession } from '@/utils/storage'
+import { pinia } from './pinia'
 
-export const useAuthStore = defineStore('auth', () => {
+const defineAuthStore = defineStore('auth', () => {
   const stored = readSession()
   const token = ref(stored.token)
   const username = ref(stored.username)
@@ -31,3 +32,7 @@ export const useAuthStore = defineStore('auth', () => {
     signOut,
   }
 })
+
+export function useAuthStore() {
+  return defineAuthStore(pinia)
+}
