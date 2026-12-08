@@ -215,7 +215,10 @@ export async function uploadArticleImage(file: File): Promise<string> {
   if (!record || typeof record.url !== 'string' || !record.url) {
     throw new ApiError('图片上传响应无效', 500)
   }
-  const base = import.meta.env?.VITE_API_BASE_URL?.trim() || window.location.origin
+  // 同源反代部署时 VITE_API_BASE_URL 是相对路径（/api/v1），不能作为 new URL 的 base，
+  // 否则浏览器抛 "Invalid base URL"；后端返回的地址本身是根相对路径，拼 origin 即可。
+  const configured = import.meta.env?.VITE_API_BASE_URL?.trim() || ''
+  const base = /^https?:\/\//i.test(configured) ? configured : window.location.origin
   return new URL(record.url, base).toString()
 }
 

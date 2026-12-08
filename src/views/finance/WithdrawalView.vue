@@ -50,7 +50,7 @@ onMounted(() => {
   if (status === 'pending' || status === 'rejected' || status === 'paid') filters.status = status
   if (/^\d+$/.test(userId)) {
     filters.userId = userId
-    adjustmentQuery.userId = userId
+    adjustQuery.userId = userId
   }
   void load()
   void loadAdjustments()

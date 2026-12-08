@@ -21,6 +21,7 @@ import {
   Star,
   Tickets,
   Trophy,
+  UploadFilled,
   User,
   Wallet,
 } from '@element-plus/icons-vue'
@@ -287,6 +288,13 @@ export const adminSections: AdminMenuSection[] = [
         path: paths.settingsStorage,
         permission: 'settings',
         icon: Picture,
+      },
+      {
+        key: 'settings-assets',
+        title: '素材库',
+        path: paths.settingsAssets,
+        permission: 'settings',
+        icon: UploadFilled,
       },
     ],
   },

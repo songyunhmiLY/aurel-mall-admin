@@ -192,6 +192,12 @@ const adminChildren: RouteRecordRaw[] = [
         meta: { title: '对象存储', section: '设置' },
       },
       {
+        path: 'settings/assets',
+        name: 'settings-assets',
+        component: () => import('@/views/settings/AssetLibraryView.vue'),
+        meta: { title: '素材库', section: '设置' },
+      },
+      {
         path: ':pathMatch(.*)*',
         name: 'not-found',
         component: () => import('@/views/error/NotFoundView.vue'),

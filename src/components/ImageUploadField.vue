@@ -29,7 +29,9 @@ const previewUrl = computed(() => {
   const raw = props.modelValue.trim()
   if (!raw) return ''
   try {
-    const base = import.meta.env?.VITE_API_BASE_URL?.trim() || window.location.origin
+    // 相对路径 VITE_API_BASE_URL（同源反代的 /api/v1）不能作为 new URL 的 base。
+    const configured = import.meta.env?.VITE_API_BASE_URL?.trim() || ''
+    const base = /^https?:\/\//i.test(configured) ? configured : window.location.origin
     return new URL(raw, base).toString()
   } catch {
     return ''

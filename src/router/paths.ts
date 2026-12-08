@@ -29,6 +29,7 @@ export const paths = {
   settingsNotifications: '/settings/notifications',
   settingsMall: '/settings/mall',
   settingsStorage: '/settings/storage',
+  settingsAssets: '/settings/assets',
   settingsWithdrawalNames: '/settings/withdrawal-display-names',
   // 时间仿真台：不出现在菜单，只在开发模式（VITE_SIMULATION_ENABLED=true）注册路由。
   simulation: '/simulation',
