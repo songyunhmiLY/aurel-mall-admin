@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus'
 
 import { fetchCofounderContent, saveCofounderContent, type CofounderContent } from '@/api/cofounder'
 import { apiErrorMessage } from '@/api/http'
+import { copyToClipboard } from '@/utils/copy-to-clipboard'
 import RichTextWithSource from '@/components/RichTextWithSource.vue'
 import PhonePreview from '@/components/PhonePreview.vue'
 import {
@@ -26,6 +27,16 @@ const actionError = ref('')
 const loaded = ref(false)
 const draft = reactive(emptyContentDraft())
 const previewVisible = ref(false)
+const founderPagePath = '/pages/founder/index'
+
+async function copyFounderPagePath(): Promise<void> {
+  try {
+    await copyToClipboard(founderPagePath)
+    ElMessage.success('页面地址已复制，可直接粘贴到轮播图')
+  } catch {
+    ElMessage.error('复制失败，请手动选择地址复制')
+  }
+}
 
 const problem = computed(() => (loaded.value ? contentProblem(draft) : ''))
 const entryPreviews = computed(() => imagePreviewUrls(draft.entryImageUrlsText))
@@ -165,6 +176,13 @@ async function save(): Promise<void> {
           查看小程序 / H5 效果
         </el-button>
       </el-form-item>
+      <el-form-item label="页面地址">
+        <div class="page-path-cell">
+          <el-input :model-value="founderPagePath" readonly aria-label="联合创始人页面地址" />
+          <el-button @click="copyFounderPagePath">复制</el-button>
+        </div>
+        <p class="ops-hint">小程序 / H5 站内路径，可直接粘贴到轮播图的跳转页面。</p>
+      </el-form-item>
 
       <p v-if="loaded && problem" class="field-error">{{ problem }}</p>
       <el-alert v-if="actionError" type="error" :title="actionError" show-icon :closable="false" />
@@ -261,6 +279,12 @@ async function save(): Promise<void> {
 
 .cf-preview .rich-body {
   margin-top: 12px;
+}
+
+.page-path-cell {
+  display: flex;
+  gap: 8px;
+  width: 100%;
 }
 
 .actions {

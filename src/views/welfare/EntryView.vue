@@ -15,6 +15,7 @@ import {
   type WelfareEntry,
   type WelfarePoolOverride,
 } from '@/api/welfare'
+import { copyToClipboard } from '@/utils/copy-to-clipboard'
 import { formatShanghaiTime } from '@/utils/datetime'
 import {
   welfareEntryCopyMax,
@@ -48,6 +49,16 @@ const poolSubmittingDate = ref('')
 const problem = computed(() => welfareEntryProblem(draft))
 const previewUrl = computed(() => welfareEntryPreviewUrl(draft.imageUrl))
 const previewVisible = ref(false)
+const welfarePagePath = '/pages/welfare/index'
+
+async function copyWelfarePagePath(): Promise<void> {
+  try {
+    await copyToClipboard(welfarePagePath)
+    ElMessage.success('页面地址已复制，可直接粘贴到轮播图')
+  } catch {
+    ElMessage.error('复制失败，请手动选择地址复制')
+  }
+}
 
 const poolAmountProblem = computed(() => {
   if (!poolForm.bizDate) return '请选择日期'
@@ -236,6 +247,13 @@ function poolTimeText(row: WelfarePoolOverride): string {
         <el-button :disabled="!loaded" @click="previewVisible = true">
           查看小程序 / H5 效果
         </el-button>
+      </el-form-item>
+      <el-form-item label="页面地址">
+        <div class="page-path-cell">
+          <el-input :model-value="welfarePagePath" readonly aria-label="福利专场页面地址" />
+          <el-button @click="copyWelfarePagePath">复制</el-button>
+        </div>
+        <p class="ops-hint">小程序 / H5 站内路径，可直接粘贴到轮播图的跳转页面。</p>
       </el-form-item>
       <p v-if="loaded && problem" class="field-error">{{ problem }}</p>
       <el-alert v-if="actionError" type="error" :title="actionError" show-icon :closable="false" />
@@ -430,6 +448,12 @@ function poolTimeText(row: WelfarePoolOverride): string {
 
 .field-error {
   color: var(--el-color-danger);
+}
+
+.page-path-cell {
+  display: flex;
+  gap: 8px;
+  width: 100%;
 }
 
 .actions {
