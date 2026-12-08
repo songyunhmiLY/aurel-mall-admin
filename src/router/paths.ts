@@ -24,6 +24,7 @@ export const paths = {
   homeBanners: '/home/banners',
   homeArticles: '/home/articles',
   homeTickers: '/home/tickers',
+  feedback: '/feedback',
   finance: '/finance',
   settingsWechatPay: '/settings/wechat-pay',
   settingsNotifications: '/settings/notifications',

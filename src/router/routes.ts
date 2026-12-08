@@ -150,6 +150,12 @@ const adminChildren: RouteRecordRaw[] = [
         meta: { title: '滚动字幕', section: '首页轮播图、资讯知识和滚动字幕' },
       },
       {
+        path: 'feedback',
+        name: 'feedback',
+        component: () => import('@/views/support/FeedbackView.vue'),
+        meta: { title: '问题反馈', section: '内容与活动' },
+      },
+      {
         path: 'withdrawals',
         name: 'withdrawals',
         component: () => import('@/views/finance/WithdrawalView.vue'),

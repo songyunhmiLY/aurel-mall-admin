@@ -204,6 +204,13 @@ export const adminSections: AdminMenuSection[] = [
         icon: ChatLineSquare,
       },
       {
+        key: 'feedback',
+        title: '问题反馈',
+        path: paths.feedback,
+        permission: 'feedback',
+        icon: ChatLineSquare,
+      },
+      {
         key: 'welfare-entry',
         title: '福利专场·入口',
         path: paths.welfareEntry,
