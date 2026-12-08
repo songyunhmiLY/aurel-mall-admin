@@ -154,6 +154,43 @@ function publishedText(row: AdminArticle): string {
   if (row.status === 'published') return '缺少发布时间，首页不会列出'
   return '尚未发布'
 }
+
+/** 轮播图「跳转页面」可直接粘贴的小程序/H5 站内路径。 */
+function articlePagePath(row: AdminArticle): string {
+  return `/pages/article/detail?id=${encodeURIComponent(row.id)}`
+}
+
+async function copyArticlePagePath(row: AdminArticle): Promise<void> {
+  const text = articlePagePath(row)
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+    } else {
+      copyWithTextarea(text)
+    }
+    ElMessage.success('跳转地址已复制，可直接粘贴到轮播图')
+  } catch {
+    try {
+      copyWithTextarea(text)
+      ElMessage.success('跳转地址已复制，可直接粘贴到轮播图')
+    } catch {
+      ElMessage.error('复制失败，请手动选择地址复制')
+    }
+  }
+}
+
+function copyWithTextarea(text: string): void {
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.setAttribute('readonly', '')
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.select()
+  const copied = document.execCommand('copy')
+  document.body.removeChild(textarea)
+  if (!copied) throw new Error('copy failed')
+}
 </script>
 
 <template>
@@ -197,6 +234,14 @@ function publishedText(row: AdminArticle): string {
         </template>
       </el-table-column>
       <el-table-column prop="title" label="标题" min-width="160" show-overflow-tooltip />
+      <el-table-column label="页面地址" min-width="300">
+        <template #default="{ row }: { row: AdminArticle }">
+          <div class="page-path-cell">
+            <code class="page-path" :title="articlePagePath(row)">{{ articlePagePath(row) }}</code>
+            <el-button link type="primary" @click="copyArticlePagePath(row)">复制</el-button>
+          </div>
+        </template>
+      </el-table-column>
       <el-table-column prop="summary" label="摘要" min-width="200" show-overflow-tooltip />
       <el-table-column label="状态" width="100">
         <template #default="{ row }: { row: AdminArticle }">
@@ -250,6 +295,21 @@ function publishedText(row: AdminArticle): string {
 <style scoped>
 .create {
   margin-left: auto;
+}
+
+.page-path-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--aurel-muted);
+  font-size: 12px;
 }
 
 @media (max-width: 720px) {
