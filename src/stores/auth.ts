@@ -1,9 +1,8 @@
 import { computed, ref } from 'vue'
-import { defineStore } from 'pinia'
+import { defineStore, type Pinia } from 'pinia'
 
 import { login as requestLogin, type LoginPayload } from '@/api/auth'
 import { clearSession, readSession, writeSession } from '@/utils/storage'
-import { pinia } from './pinia'
 
 const defineAuthStore = defineStore('auth', () => {
   const stored = readSession()
@@ -33,6 +32,16 @@ const defineAuthStore = defineStore('auth', () => {
   }
 })
 
-export function useAuthStore() {
-  return defineAuthStore(pinia)
+let authStore: ReturnType<typeof defineAuthStore> | undefined
+
+/** 在应用安装路由前绑定当前应用的 Pinia，避免首次导航时没有活跃实例。 */
+export function bindAuthStore(pinia: Pinia): void {
+  authStore = defineAuthStore(pinia)
+}
+
+export function useAuthStore(): ReturnType<typeof defineAuthStore> {
+  if (!authStore) {
+    throw new Error('auth store 尚未绑定 Pinia')
+  }
+  return authStore
 }
