@@ -34,6 +34,7 @@ const loaded = ref(false)
 const draft = reactive<WelfareEntryDraft>({
   copy: '',
   imageUrl: '',
+  published: true,
 })
 
 const poolLoading = ref(false)
@@ -78,6 +79,7 @@ onMounted(() => {
 function applyLoaded(entry: WelfareEntry): void {
   draft.copy = entry.copy
   draft.imageUrl = entry.imageUrl ?? ''
+  draft.published = entry.published
   loaded.value = true
 }
 
@@ -214,6 +216,12 @@ function poolTimeText(row: WelfarePoolOverride): string {
       :disabled="loading || saving"
       @submit.prevent="save"
     >
+      <el-form-item label="页面已发布">
+        <el-switch v-model="draft.published" :disabled="!loaded" />
+        <p class="ops-hint">
+          关闭后福利专场页面进入草稿状态，仅隐藏配置图片和富文本；参与资格、当天报名和立即报名按钮仍正常显示。
+        </p>
+      </el-form-item>
       <el-form-item label="入口文案">
         <RichTextWithSource
           v-model="draft.copy"

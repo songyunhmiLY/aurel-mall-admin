@@ -13,12 +13,14 @@ import {
 export interface WelfareEntry {
   copy: string
   imageUrl: string | null
+  published: boolean
 }
 
-/** PUT /admin/welfare/entry。只含文案和图片地址。 */
+/** PUT /admin/welfare/entry。包含文案、图片地址和页面发布状态。 */
 export interface WelfareEntryUpdate {
   copy: string
   imageUrl: string
+  published: boolean
 }
 
 /** 指定日期红包金额池设置。settled 表示该日已结算，设置不会再生效。 */
@@ -99,6 +101,7 @@ export async function saveWelfareEntry(body: WelfareEntryUpdate): Promise<Welfar
   const { data } = await http.put<unknown>(entryPath, {
     copy: body.copy,
     imageUrl: body.imageUrl,
+    published: body.published,
   })
   return readEntry(data)
 }
@@ -131,9 +134,12 @@ export async function fetchWelfareParticipants(
 function readEntry(data: unknown): WelfareEntry {
   const record = asRecord(data)
   if (!record || typeof record.copy !== 'string') throw new ApiError('入口配置响应无效', 500)
+  const published = readBoolean(record.published)
+  if (published == null) throw new ApiError('入口配置响应无效', 500)
   return {
     copy: record.copy,
     imageUrl: readOptionalImage(record.imageUrl),
+    published,
   }
 }
 

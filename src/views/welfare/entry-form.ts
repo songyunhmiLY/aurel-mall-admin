@@ -5,11 +5,13 @@ export const welfareEntryImageMax = 512
 export interface WelfareEntryDraft {
   copy: string
   imageUrl: string
+  published: boolean
 }
 
 export interface WelfareEntryPayload {
   copy: string
   imageUrl: string
+  published: boolean
 }
 
 export function welfareEntryProblem(draft: WelfareEntryDraft): string {
@@ -18,11 +20,12 @@ export function welfareEntryProblem(draft: WelfareEntryDraft): string {
   return ''
 }
 
-/** 只提交文案和图片地址。空图片地址表示去掉图片。 */
+/** 提交文案、图片地址和页面发布状态。空图片地址表示去掉图片。 */
 export function welfareEntryPayload(draft: WelfareEntryDraft): WelfareEntryPayload {
   return {
     copy: draft.copy.trim(),
     imageUrl: draft.imageUrl.trim(),
+    published: draft.published,
   }
 }
 

@@ -55,7 +55,7 @@ function go(key: string | number): void {
 }
 
 .section-tabs :deep(.el-tabs__item) {
-  height: 44px;
+  height: 38px;
   font-size: 14px;
   color: var(--aurel-muted);
 }
