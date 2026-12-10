@@ -204,6 +204,13 @@ export const adminSections: AdminMenuSection[] = [
         icon: ChatLineSquare,
       },
       {
+        key: 'home-faqs',
+        title: '常见问题',
+        path: paths.homeFaqs,
+        permission: 'home.faqs',
+        icon: ChatLineSquare,
+      },
+      {
         key: 'feedback',
         title: '问题反馈',
         path: paths.feedback,

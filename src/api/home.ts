@@ -10,6 +10,8 @@ export const articleTitleMax = 200
 export const articleSummaryMax = 500
 /** 正文是富文本 HTML，与后端 `ARTICLE_BODY_MAX` 一致。 */
 export const articleBodyMax = 60_000
+export const faqQuestionMax = 200
+export const faqAnswerMax = 4000
 export const sortMin = -1_000_000
 export const sortMax = 1_000_000
 
@@ -61,6 +63,16 @@ export interface AdminArticle {
   updatedAt: string
 }
 
+export interface AdminFaq {
+  id: string
+  question: string
+  answer: string
+  sortOrder: number
+  visible: boolean
+  createdAt: string
+  updatedAt: string
+}
+
 export interface HomeListQuery {
   status?: string
   page: number
@@ -69,6 +81,10 @@ export interface HomeListQuery {
 
 export interface ArticleListQuery extends HomeListQuery {
   kind?: string
+}
+
+export interface FaqListQuery extends HomeListQuery {
+  visible?: boolean
 }
 
 /** 创建时省略 status，接口写成草稿。立即展示只传 `on`。 */
@@ -116,9 +132,23 @@ export interface ArticleUpdateBody {
   coverUrl: string | null
 }
 
+export interface FaqCreateBody {
+  question: string
+  answer: string
+  sortOrder: number
+  visible?: boolean
+}
+
+export interface FaqUpdateBody {
+  question: string
+  answer: string
+  sortOrder: number
+}
+
 const bannersPath = '/admin/home/banners'
 const tickersPath = '/admin/home/tickers'
 const articlesPath = '/admin/home/articles'
+const faqsPath = '/admin/home/faqs'
 
 export async function fetchBanners(query: HomeListQuery): Promise<HomePage<AdminBanner>> {
   const { data } = await http.get<unknown>(bannersPath, { params: listParams(query) })
@@ -198,6 +228,41 @@ export async function updateArticle(id: string, body: ArticleUpdateBody): Promis
 export async function setArticleStatus(id: string, status: ArticleStatus): Promise<AdminArticle> {
   const { data } = await http.post<unknown>(`${articlesPath}/${id}/status`, { status })
   return readArticle(data)
+}
+
+export async function fetchFaqs(query: FaqListQuery): Promise<HomePage<AdminFaq>> {
+  const params: Record<string, string> = {
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+  }
+  if (query.visible !== undefined) params.visible = String(query.visible)
+  const { data } = await http.get<unknown>(faqsPath, { params })
+  const page = readPage(data, '常见问题')
+  return { ...page, items: page.items.map((item) => readFaq(item)) }
+}
+
+export async function fetchFaq(id: string): Promise<AdminFaq> {
+  const { data } = await http.get<unknown>(`${faqsPath}/${id}`)
+  return readFaq(data)
+}
+
+export async function createFaq(body: FaqCreateBody): Promise<AdminFaq> {
+  const { data } = await http.post<unknown>(faqsPath, body)
+  return readFaq(data)
+}
+
+export async function updateFaq(id: string, body: FaqUpdateBody): Promise<AdminFaq> {
+  const { data } = await http.put<unknown>(`${faqsPath}/${id}`, body)
+  return readFaq(data)
+}
+
+export async function setFaqVisible(id: string, visible: boolean): Promise<AdminFaq> {
+  const { data } = await http.post<unknown>(`${faqsPath}/${id}/visible`, { visible })
+  return readFaq(data)
+}
+
+export async function deleteFaq(id: string): Promise<void> {
+  await http.delete(`${faqsPath}/${id}`)
 }
 
 /**
@@ -323,4 +388,31 @@ function readNullableText(value: unknown): string | null {
   if (value == null) return null
   if (typeof value === 'string') return value
   return null
+}
+
+function readFaq(data: unknown): AdminFaq {
+  const record = asRecord(data)
+  const id = readId(record?.id)
+  const sortOrder = readInteger(record?.sortOrder)
+  if (
+    !record ||
+    !id ||
+    typeof record.question !== 'string' ||
+    typeof record.answer !== 'string' ||
+    sortOrder == null ||
+    typeof record.visible !== 'boolean' ||
+    typeof record.createdAt !== 'string' ||
+    typeof record.updatedAt !== 'string'
+  ) {
+    throw new ApiError('常见问题响应无效', 500)
+  }
+  return {
+    id,
+    question: record.question,
+    answer: record.answer,
+    sortOrder,
+    visible: record.visible,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+  }
 }
