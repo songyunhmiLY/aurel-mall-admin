@@ -20,10 +20,13 @@ const loadError = ref('')
 const actionError = ref('')
 const loaded = ref<WechatPaySettings | null>(null)
 const certificateInput = ref<HTMLInputElement | null>(null)
+const publicKeyInput = ref<HTMLInputElement | null>(null)
 const draft = reactive<WechatPayDraft>({
   merchantId: '',
   apiCertificate: '',
   apiV3Key: '',
+  publicKeyId: '',
+  publicKey: '',
 })
 
 const status = computed(() => (loaded.value ? wechatPayStatusCopy(loaded.value) : null))
@@ -37,6 +40,8 @@ function applyLoaded(settings: WechatPaySettings): void {
   draft.merchantId = settings.merchantId
   draft.apiCertificate = ''
   draft.apiV3Key = ''
+  draft.publicKeyId = settings.publicKeyId
+  draft.publicKey = ''
 }
 
 async function load(): Promise<void> {
@@ -51,6 +56,8 @@ async function load(): Promise<void> {
         merchantId: '',
         apiV3KeyMasked: '',
         certificateConfigured: false,
+        publicKeyConfigured: false,
+        publicKeyId: '',
         configured: false,
         updatedAt: null,
       })
@@ -65,7 +72,7 @@ async function save(): Promise<void> {
   actionError.value = ''
   const update = buildWechatPayUpdate(draft, loaded.value)
   if (!update) {
-    actionError.value = '没有需要保存的修改：商户号、证书、密钥都为空时不会覆盖服务器配置'
+    actionError.value = '没有需要保存的修改：商户号、证书、公钥、密钥都为空时不会覆盖服务器配置'
     return
   }
   saving.value = true
@@ -85,34 +92,70 @@ function chooseCertificate(): void {
   certificateInput.value?.click()
 }
 
-function onCertificateFile(event: Event): void {
-  const input = event.target
-  if (!(input instanceof HTMLInputElement)) return
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file) return
+function choosePublicKey(): void {
+  publicKeyInput.value?.click()
+}
+
+function readPemFile(
+  file: File,
+  onText: (text: string) => void,
+  emptyMessage: string,
+  binaryMessage: string,
+): void {
   if (file.size > 1024 * 1024) {
-    actionError.value = '证书文件过大'
+    actionError.value = '文件过大'
     return
   }
   const reader = new FileReader()
   reader.onload = () => {
     const text = typeof reader.result === 'string' ? reader.result : ''
     if (!text.trim()) {
-      actionError.value = '证书文件是空的'
+      actionError.value = emptyMessage
       return
     }
     if (text.includes('\u0000')) {
-      actionError.value = '请选择 PEM 文本证书，不要选择二进制文件'
+      actionError.value = binaryMessage
       return
     }
-    draft.apiCertificate = text.trim()
+    onText(text.trim())
     actionError.value = ''
   }
   reader.onerror = () => {
-    actionError.value = '读取证书文件失败'
+    actionError.value = '读取文件失败'
   }
   reader.readAsText(file)
+}
+
+function onCertificateFile(event: Event): void {
+  const input = event.target
+  if (!(input instanceof HTMLInputElement)) return
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  readPemFile(
+    file,
+    (text) => {
+      draft.apiCertificate = text
+    },
+    '证书文件是空的',
+    '请选择 PEM 文本证书，不要选择二进制文件',
+  )
+}
+
+function onPublicKeyFile(event: Event): void {
+  const input = event.target
+  if (!(input instanceof HTMLInputElement)) return
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  readPemFile(
+    file,
+    (text) => {
+      draft.publicKey = text
+    },
+    '公钥文件是空的',
+    '请选择 PEM 文本公钥，不要选择二进制文件',
+  )
 }
 </script>
 
@@ -130,6 +173,13 @@ function onCertificateFile(event: Event): void {
       v-if="status"
       :type="status.alertType"
       :title="status.title"
+      show-icon
+      :closable="false"
+    />
+    <el-alert
+      v-if="status?.publicKeyHint"
+      type="warning"
+      :title="status.publicKeyHint"
       show-icon
       :closable="false"
     />
@@ -172,6 +222,35 @@ function onCertificateFile(event: Event): void {
           maxlength="32"
           placeholder="32 位 APIv3 密钥。已配置时留空表示不修改"
         />
+      </el-form-item>
+      <el-form-item label="微信支付公钥 ID">
+        <p class="current">当前：{{ loaded?.publicKeyId || '未配置' }}</p>
+        <el-input
+          v-model="draft.publicKeyId"
+          autocomplete="off"
+          placeholder="PUB_KEY_ID_ 开头，商户平台「API安全 > 管理公钥」可查看。留空表示不修改"
+        />
+      </el-form-item>
+      <el-form-item label="微信支付公钥">
+        <p class="current">当前：{{ loaded?.publicKeyConfigured ? '已配置' : '未配置' }}</p>
+        <el-input
+          v-model="draft.publicKey"
+          type="textarea"
+          :rows="6"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="粘贴商户平台下载的 pub_key.pem 完整内容（含 BEGIN/END PUBLIC KEY 行）。留空表示不修改"
+        />
+        <div class="file-row">
+          <el-button @click="choosePublicKey">选择公钥文件</el-button>
+          <input
+            ref="publicKeyInput"
+            class="file-input"
+            type="file"
+            accept=".pem,.txt,text/plain"
+            @change="onPublicKeyFile"
+          />
+        </div>
       </el-form-item>
       <p v-if="loaded?.updatedAt" class="hint">最近更新：{{ loaded.updatedAt }}</p>
       <el-alert

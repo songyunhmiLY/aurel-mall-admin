@@ -7,7 +7,11 @@ export interface WechatPaySettings {
   apiV3KeyMasked: string
   /** 商户证书是否已配置且可解析。 */
   certificateConfigured: boolean
-  /** 三项齐备才为 true。 */
+  /** 微信支付公钥是否已配置且可解析（回调验签用）。 */
+  publicKeyConfigured: boolean
+  /** 微信支付公钥 ID（PUB_KEY_ID_ 开头）。 */
+  publicKeyId: string
+  /** 三项齐备才为 true（公钥不影响此项，只影响回调验签）。 */
   configured: boolean
   updatedAt: string | null
 }
@@ -16,6 +20,8 @@ export interface WechatPayUpdate {
   merchantId?: string
   apiCertificate?: string
   apiV3Key?: string
+  publicKeyId?: string
+  publicKey?: string
 }
 
 const path = '/admin/settings/wechat-pay'
@@ -40,6 +46,8 @@ export function normalizeWechatPaySettings(data: unknown): WechatPaySettings {
     merchantId: asString(record.merchantId),
     apiV3KeyMasked: asString(record.apiV3KeyMasked),
     certificateConfigured: record.certificateConfigured === true,
+    publicKeyConfigured: record.publicKeyConfigured === true,
+    publicKeyId: asString(record.publicKeyId),
     configured: record.configured === true,
     updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : null,
   }
