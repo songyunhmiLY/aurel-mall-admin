@@ -18,7 +18,6 @@ import {
 import { routeQueryText } from '@/router/query'
 import { csvTimestamp, downloadCsv } from '@/utils/csv'
 import { formatShanghaiTime } from '@/utils/datetime'
-import WithdrawalDetailDrawer from './WithdrawalDetailDrawer.vue'
 import {
   settlementOutcomeLabel,
   withdrawalStatusLabel,

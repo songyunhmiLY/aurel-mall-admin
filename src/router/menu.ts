@@ -211,6 +211,13 @@ export const adminSections: AdminMenuSection[] = [
         icon: ChatLineSquare,
       },
       {
+        key: 'home-agreements',
+        title: '协议配置',
+        path: paths.homeAgreements,
+        permission: 'home.agreements',
+        icon: Document,
+      },
+      {
         key: 'feedback',
         title: '问题反馈',
         path: paths.feedback,

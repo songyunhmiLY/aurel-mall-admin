@@ -1,5 +1,5 @@
 import { http } from './http'
-import { asRecord, readNullableString, readString } from './json'
+import { asRecord, readString } from './json'
 
 export interface StorageSettings {
   configured: boolean

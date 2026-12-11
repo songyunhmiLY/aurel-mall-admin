@@ -156,6 +156,12 @@ const adminChildren: RouteRecordRaw[] = [
         meta: { title: '常见问题', section: '内容与活动' },
       },
       {
+        path: 'home/agreements',
+        name: 'home-agreements',
+        component: () => import('@/views/home/AgreementView.vue'),
+        meta: { title: '协议配置', section: '内容与活动' },
+      },
+      {
         path: 'feedback',
         name: 'feedback',
         component: () => import('@/views/support/FeedbackView.vue'),

@@ -12,16 +12,22 @@ export const articleSummaryMax = 500
 export const articleBodyMax = 60_000
 export const faqQuestionMax = 200
 export const faqAnswerMax = 4000
+export const agreementTitleMax = 200
+export const agreementBodyMax = 60_000
 export const sortMin = -1_000_000
 export const sortMax = 1_000_000
 
 export const shelfStatuses = ['draft', 'on', 'off'] as const
 export const articleStatuses = ['draft', 'published', 'off'] as const
 export const articleKinds = ['article', 'news', 'notice'] as const
+export const agreementKinds = ['terms', 'privacy'] as const
+export const agreementPlatforms = ['default', 'h5', 'mp-weixin', 'app'] as const
 
 export type ShelfStatus = (typeof shelfStatuses)[number]
 export type ArticleStatus = (typeof articleStatuses)[number]
 export type ArticleKind = (typeof articleKinds)[number]
+export type AgreementKind = (typeof agreementKinds)[number]
+export type AgreementPlatform = (typeof agreementPlatforms)[number]
 
 export interface HomePage<T> {
   items: T[]
@@ -71,6 +77,22 @@ export interface AdminFaq {
   visible: boolean
   createdAt: string
   updatedAt: string
+}
+
+export interface AdminAgreement {
+  id: string | null
+  kind: string
+  platform: string
+  title: string
+  body: string
+  updatedAt: string
+}
+
+export interface AgreementSaveBody {
+  kind: AgreementKind
+  platform: AgreementPlatform
+  title: string
+  body: string
 }
 
 export interface HomeListQuery {
@@ -149,6 +171,7 @@ const bannersPath = '/admin/home/banners'
 const tickersPath = '/admin/home/tickers'
 const articlesPath = '/admin/home/articles'
 const faqsPath = '/admin/home/faqs'
+const agreementsPath = '/admin/home/agreements'
 
 export async function fetchBanners(query: HomeListQuery): Promise<HomePage<AdminBanner>> {
   const { data } = await http.get<unknown>(bannersPath, { params: listParams(query) })
@@ -263,6 +286,18 @@ export async function setFaqVisible(id: string, visible: boolean): Promise<Admin
 
 export async function deleteFaq(id: string): Promise<void> {
   await http.delete(`${faqsPath}/${id}`)
+}
+
+export async function fetchAgreements(): Promise<AdminAgreement[]> {
+  const { data } = await http.get<unknown>(agreementsPath)
+  const record = asRecord(data)
+  if (!record || !Array.isArray(record.items)) throw new ApiError('协议配置响应无效', 500)
+  return record.items.map((item) => readAgreement(item))
+}
+
+export async function saveAgreement(body: AgreementSaveBody): Promise<AdminAgreement> {
+  const { data } = await http.put<unknown>(agreementsPath, body)
+  return readAgreement(data)
 }
 
 /**
@@ -413,6 +448,30 @@ function readFaq(data: unknown): AdminFaq {
     sortOrder,
     visible: record.visible,
     createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+  }
+}
+
+function readAgreement(data: unknown): AdminAgreement {
+  const record = asRecord(data)
+  const id = record?.id == null ? null : readId(record.id)
+  if (
+    !record ||
+    (record.id != null && !id) ||
+    typeof record.kind !== 'string' ||
+    typeof record.platform !== 'string' ||
+    typeof record.title !== 'string' ||
+    typeof record.body !== 'string' ||
+    typeof record.updatedAt !== 'string'
+  ) {
+    throw new ApiError('协议配置响应无效', 500)
+  }
+  return {
+    id,
+    kind: record.kind,
+    platform: record.platform,
+    title: record.title,
+    body: record.body,
     updatedAt: record.updatedAt,
   }
 }

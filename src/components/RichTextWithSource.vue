@@ -5,7 +5,7 @@ import RichTextEditor from './RichTextEditor.vue'
 /**
  * 富文本 + HTML 源码双模式编辑。两种模式编辑的是同一份 HTML。
  */
-const props = withDefaults(
+withDefaults(
   defineProps<{
     modelValue: string
     placeholder?: string
